@@ -2228,3 +2228,6 @@ Dog Walking Animation change: Smoother Trot-to-Gallop Transitions
 # Fixed Hind-Leg Floating Glitch: Resolved a visual issue during walk-to-run transitions where a dog's back legs could sync up awkwardly and hover off the ground as if walking on their front paws.
 =======
 * HOTFIX: Fix potential Resource Leak (Chunk Leak/Object Leak) while the dog teleports to another dimension. 
+
+**1.19.3 - 30th November 2026**
+* Fix models whose AccessoryState is SOME_WILL_FIT, HAVE_NOT_TESTED, RECOMMENDED do not render overlay accessories.
