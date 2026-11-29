@@ -115,7 +115,7 @@ public class ParsedDogModel {
             }
             @Override
             public boolean acessoryShouldRender(Dog dog, AccessoryInstance inst) {
-                if (!only_model_accessory)
+                if (only_model_accessory)
                     return inst.getAccessory()
                         .getAccessoryRenderType() == AccessoryRenderType.MODEL; 
                 return accesory_render;
@@ -215,7 +215,7 @@ public class ParsedDogModel {
             }
             @Override
             public boolean acessoryShouldRender(Dog dog, AccessoryInstance inst) {
-                if (!only_model_accessory)
+                if (only_model_accessory)
                     return inst.getAccessory()
                         .getAccessoryRenderType() == AccessoryRenderType.MODEL; 
                 return accesory_render;
