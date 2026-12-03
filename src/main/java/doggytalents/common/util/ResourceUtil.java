@@ -6,6 +6,8 @@ import java.util.Optional;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
+
+import doggytalents.common.fabric_helper.util.FabricResourceUtil;
 import net.minecraft.util.GsonHelper;
 
 public class ResourceUtil {
@@ -13,7 +15,7 @@ public class ResourceUtil {
     private static final Gson GSON = new Gson(); 
 
     public static Optional<Path> getBundledResource(String path) {
-        return ForgeUtil.getBundledModResource(path);
+        return FabricResourceUtil.getBundledModResource(path);
     }
 
     public static Optional<JsonElement> getBundledJson(String path) {
