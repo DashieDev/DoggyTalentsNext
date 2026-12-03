@@ -25,7 +25,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import doggytalents.common.lib.Constants;
 import doggytalents.common.network.DTNNetworkHandler.NetworkEvent.Context;
 import doggytalents.common.network.IPacket;
-import doggytalents.common.network.PacketDistributor;
+import doggytalents.forge_imitate.network.PacketDistributor;
 import doggytalents.common.network.PacketHandler;
 import doggytalents.common.util.Util;
 import net.minecraft.network.FriendlyByteBuf;
@@ -35,8 +35,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import doggytalents.forge_imitate.event.AddReloadListenerEvent;
+import doggytalents.forge_imitate.event.OnDatapackSyncEvent;
 
 public class DogAllowedSkinManager extends SimpleJsonResourceReloadListener {
 
@@ -124,7 +124,7 @@ public class DogAllowedSkinManager extends SimpleJsonResourceReloadListener {
     }
 
     public static void onRegisterReloadListener(AddReloadListenerEvent event) {
-        event.addListener(getServer());
+        event.addListener(getServer(), "dogallowedskinmanager");
     }
 
     public static void onDataPackSyncServer(OnDatapackSyncEvent event) {

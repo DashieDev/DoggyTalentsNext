@@ -1,6 +1,7 @@
 package doggytalents.common.fabric_helper;
 
 import doggytalents.forge_imitate.event.LivingHurtEvent;
+import doggytalents.forge_imitate.event.OnDatapackSyncEvent;
 import doggytalents.forge_imitate.event.PlayerInteractEvent;
 import doggytalents.forge_imitate.event.ServerStoppedEvent;
 import doggytalents.forge_imitate.event.ServerStoppingEvent;
@@ -24,6 +25,9 @@ public class FabricEventCallbackHandler {
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             EventBus.COMMON_BUS.post(new ServerStoppedEvent(server));         
+        });
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, x) -> {
+            EventBus.COMMON_BUS.post(new OnDatapackSyncEvent(player));
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             EventBus.COMMON_BUS.post(new ServerTickEvent(server));      

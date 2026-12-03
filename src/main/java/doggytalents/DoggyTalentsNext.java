@@ -180,9 +180,4 @@ public class DoggyTalentsNext {
     // }x
 
 
-    //TODO FABRIC
-    /*
-    + forgeEventBus.addListener(DogAllowedSkinManager::onRegisterReloadListener);
-    + forgeEventBus.addListener(DogAllowedSkinManager::onDataPackSyncServer);
-    */
 }
