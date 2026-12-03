@@ -1,7 +1,9 @@
 package doggytalents.common.fabric_helper.storage;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.core.HolderLookup;
@@ -17,7 +19,7 @@ public class FabricRecievedStarterBundleStorage extends SavedData {
 
     private static String SAVE_LOCATION = "doggytalents_recievedStarterBundle";
 
-    private ArrayList<UUID> recievedBundle = new ArrayList<>();
+    private Set<UUID> recievedBundle = new HashSet<>();
 
     private FabricRecievedStarterBundleStorage() {}
 
@@ -31,7 +33,7 @@ public class FabricRecievedStarterBundleStorage extends SavedData {
     private static FabricRecievedStarterBundleStorage load(CompoundTag compound, HolderLookup.Provider prov) {
         var list = readRecievedBundleList(compound);
         var ret = new FabricRecievedStarterBundleStorage();
-        ret.recievedBundle = list;
+        ret.recievedBundle = new HashSet<>(list);
         return ret;
     }
 
