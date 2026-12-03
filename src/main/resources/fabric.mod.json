@@ -26,6 +26,9 @@
     "client": [
       "doggytalents.DoggyTalentsNextEntryClient"
     ],
+    "server": [
+      "doggytalents.DoggyTalentsNextEntryDedicatedServer"
+    ],
     "fabric-datagen": [
       "doggytalents.DoggyTalentsNextEntryData"
     ]
