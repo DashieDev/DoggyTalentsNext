@@ -5,6 +5,7 @@ import doggytalents.DoggyTalents;
 import doggytalents.api.inferface.AbstractDog;
 import doggytalents.common.block.tileentity.FoodBowlTileEntity;
 import doggytalents.common.entity.Dog;
+import doggytalents.common.fabric_helper.entity.network.container_sync.FabricMenuProviderExtension;
 import doggytalents.common.fabric_helper.entity.network.container_sync.data.IntArrayData;
 import doggytalents.common.fabric_helper.entity.network.container_sync.data.IntData;
 import doggytalents.common.fabric_helper.entity.network.container_sync.data.ItemAndSlotData;
@@ -47,7 +48,7 @@ public class Screens {
         }
     }
 
-    public static class DogInventoriesContainerProvider implements MenuProvider {
+    public static class DogInventoriesContainerProvider implements MenuProvider, FabricMenuProviderExtension {
 
         private List<Dog> dogs;
 

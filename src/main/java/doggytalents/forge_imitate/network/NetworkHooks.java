@@ -3,6 +3,7 @@ package doggytalents.forge_imitate.network;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import doggytalents.common.fabric_helper.entity.network.container_sync.FabricMenuProviderExtension;
 import doggytalents.common.fabric_helper.entity.network.container_sync.data.BlockPosData;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.core.BlockPos;
@@ -31,10 +32,14 @@ public class NetworkHooks {
 
         private MenuProvider provider;
         private Supplier<D> dataSup;
+        private boolean closeCurrentScreen;
 
         public ExtendedScreenHandlerFactoryWrapper(MenuProvider provider, Supplier<D> dataSup) {
             this.provider = provider;
             this.dataSup = dataSup;
+            this.closeCurrentScreen = 
+                (provider instanceof FabricMenuProviderExtension fabric_prov)
+                && fabric_prov.shouldTriggerClientSideContainerClosingOnOpen(); 
         }
 
         @Override
@@ -51,6 +56,11 @@ public class NetworkHooks {
         public D getScreenOpeningData(ServerPlayer player) {
             return this.dataSup.get();
         }
+
+        @Override
+        public boolean shouldCloseCurrentScreen() {
+            return this.closeCurrentScreen;
+        }  
     }
 
 }
