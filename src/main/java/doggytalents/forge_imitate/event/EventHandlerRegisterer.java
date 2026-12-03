@@ -13,7 +13,7 @@ public class EventHandlerRegisterer {
     
     public static void init() {
         EventBus.COMMON_BUS.register(new EventHandler());
-        EventBus.COMMON_BUS.addListener(AddReloadListenerEvent.class,
+        DoggyTalentsNextEntry.MOD_BUS.addListener(AddReloadListenerEvent.class,
             DogAllowedSkinManager::onRegisterReloadListener);
         EventBus.COMMON_BUS.addListener(OnDatapackSyncEvent.class,
             DogAllowedSkinManager::onDataPackSyncServer);
