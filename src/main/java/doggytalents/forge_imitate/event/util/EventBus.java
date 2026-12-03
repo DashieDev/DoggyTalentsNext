@@ -14,6 +14,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import doggytalents.common.fabric_helper.util.FabricEnviromentUtil;
 import doggytalents.common.lib.Constants;
 import doggytalents.forge_imitate.event.Event;
 
@@ -63,8 +64,10 @@ public class EventBus {
         var listener = EventListener.createInstanceWrapped(handler_obj, handler_method);
         registerEventListener(event_type, listener);
 
-        LOGGER.info("registered method [ %s ] from [ %s ]"
-            .formatted(handler_method, handler_obj.getClass()));
+        if (FabricEnviromentUtil.isDevEnv()) {    
+            LOGGER.info("registered method [ %s ] from [ %s ]"
+                .formatted(handler_method, handler_obj.getClass()));
+        }
     }
 
     private Class<?> validateHandlerMethodAndGetEventType(Method handler_method, Supplier<String> exception_msg) {
