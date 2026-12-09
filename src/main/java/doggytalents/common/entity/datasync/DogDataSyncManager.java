@@ -1,8 +1,11 @@
 package doggytalents.common.entity.datasync;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 import doggytalents.api.registry.AccessoryInstance;
+import doggytalents.api.registry.Talent;
 import doggytalents.api.registry.TalentInstance;
 import doggytalents.common.entity.Dog;
 import doggytalents.common.network.PacketHandler;
@@ -17,8 +20,8 @@ public class DogDataSyncManager {
             new ArrayList<>();
     private final ArrayList<AccessoryInstance> accessories = 
         new ArrayList<>();
-    private final ArrayList<TalentInstance> talentsNeedsRefresh =
-        new ArrayList<>();
+    private final Map<Talent, TalentInstance> talentsNeedsRefresh =
+        new IdentityHashMap<>();
 
     public DogDataSyncManager(Dog dog) {
         this.dog = dog;
@@ -50,7 +53,7 @@ public class DogDataSyncManager {
     }
 
     public void markTalentNeedRefresh(TalentInstance inst) {
-        this.talentsNeedsRefresh.add(inst);
+        this.talentsNeedsRefresh.putIfAbsent(inst.getTalent(), inst);
     }
 
     public void tick() {
@@ -82,7 +85,7 @@ public class DogDataSyncManager {
             this.talentsNeedsRefresh.clear();
         }
         if (!this.talentsNeedsRefresh.isEmpty()) {
-            needRefresh = new ArrayList<>(this.talentsNeedsRefresh);
+            needRefresh = new ArrayList<>(this.talentsNeedsRefresh.values());
             this.talentsNeedsRefresh.clear();
         }
         PacketHandler.send(PacketDistributor.TRACKING_ENTITY.with(() -> this.dog), 
