@@ -58,16 +58,25 @@ public final class EntitySyncProps {
 
     public static final class Builder {
 
-        private final List<SyncEntry<?>> entries = new ArrayList<>();
+        private List<SyncEntry<?>> entries = new ArrayList<>();
 
-        public <T> Builder entry(EntitySyncCodec<T> codec, Supplier<T> initialValue) {
+        public <T> SyncEntry<T> entry(EntitySyncCodec<T> codec, Supplier<T> initialValue) {
+            if (this.entries == null) {
+                throw new IllegalStateException("Cannot add entries after EntitySyncProps has been built");
+            }
             final int id = this.entries.size();
-            this.entries.add(new SyncEntry<>(codec, initialValue, id));
-            return this;
+            final var entry = new SyncEntry<>(codec, initialValue, id);
+            this.entries.add(entry);
+            return entry;
         }
 
-        public EntitySyncProps build() {
-            return new EntitySyncProps(this.entries.toArray(SyncEntry<?>[]::new));
+        public EntitySyncProps buildAndConsume() {
+            if (this.entries == null) {
+                throw new IllegalStateException("EntitySyncProps cannot be built twice");
+            }
+            final var built_entries = this.entries.toArray(SyncEntry<?>[]::new);
+            this.entries = null;
+            return new EntitySyncProps(built_entries);
         }
     }
 
