@@ -1,13 +1,25 @@
 package doggytalents.common.util;
 
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import com.google.common.collect.Maps;
+
 import doggytalents.DoggyRegistries;
 import doggytalents.DoggyTalents;
 import doggytalents.api.registry.Accessory;
 import doggytalents.api.registry.TalentOption;
 import doggytalents.api.registry.Talent;
 import doggytalents.common.variant.DogVariant;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -113,4 +125,10 @@ public class NetworkUtil {
         var reg_buf = (RegistryFriendlyByteBuf) buf;
         return SOUND_EVENT_CODEC.decode(reg_buf);
     }
+
+    @SuppressWarnings("deprecation")
+    public static FriendlyByteBuf createTempByteBuf(ByteBuf buf, Supplier<RegistryAccess> registryGetter) {
+        return new RegistryFriendlyByteBuf(buf, registryGetter.get());
+    }
+
 }

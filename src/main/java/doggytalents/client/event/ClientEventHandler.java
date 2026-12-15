@@ -22,6 +22,8 @@ import doggytalents.client.screen.widget.DogInventoryButton;
 import doggytalents.client.screen.widget.DoggySpin.DoggySpin;
 import doggytalents.common.config.ConfigHandler;
 import doggytalents.common.entity.Dog;
+import doggytalents.common.entity.datasync.EntitySyncManager;
+import doggytalents.common.entity.datasync.ISycnedEntity;
 import doggytalents.common.item.WhistleItem.WhistleMode;
 import doggytalents.common.network.PacketHandler;
 import doggytalents.common.network.packet.data.DogMountData;
@@ -339,5 +341,16 @@ public class ClientEventHandler {
             !owner_uuid.equals(player.getUUID()))
             return false;
         return true;
+    }
+
+    public static void onEntityDataSyncUpdated(EntitySyncManager.NetworkPacket data) {
+        var mc = Minecraft.getInstance();
+        var level = mc.level;
+        if (level == null)
+            return;
+        var e = level.getEntity(data.entityId());
+        if (!(e instanceof ISycnedEntity synced_entity))
+            return;
+        synced_entity.getSyncManager().onClientRecievedUpdate(data);
     }
 }
