@@ -153,7 +153,7 @@ public class EntitySyncManager {
             .filter(e -> onlyDirty ? e.isDirty() : true)
             .<ImmutableSyncPair<?>>/*You don't understand the nightmarish wildcard capture invariant/covariant 
             rabbit hole I just went down to just to add this to be able to shove
-            this list in the packet.... */map(MutableSyncValueTriple::immutable)
+            this list in the packet.... */map(MutableSyncValueTriple::snapshot)
             .toList(); 
         
         return Optional.of(dirty_entries)
@@ -161,15 +161,15 @@ public class EntitySyncManager {
             .map(x -> new NetworkPacket(this.entity.getId(), this.props, x));
     }
 
-    private Set<SyncEntry<?>> decodeNetworkSnapshotAndApply(NetworkPacket packet) {
+    private Set<SyncEntry<?>> applyNetworkSnapshot(NetworkPacket packet) {
         final var entries = packet.entries();
-        entries.forEach(this::tryDecodeAndApplyEntry);
+        entries.forEach(this::applyEntry);
         
         return entries.stream().map(ImmutableSyncPair::syncEntry)
             .collect(Collectors.toSet());
     }
 
-    private <T> void tryDecodeAndApplyEntry(ImmutableSyncPair<T> fromPacket) {
+    private <T> void applyEntry(ImmutableSyncPair<T> fromPacket) {
         getEntry(fromPacket.syncEntry()).value = fromPacket.value();
     }
 
@@ -181,7 +181,7 @@ public class EntitySyncManager {
             );
             return;
         }
-        final var updated_entries = this.decodeNetworkSnapshotAndApply(packet);
+        final var updated_entries = this.applyNetworkSnapshot(packet);
         if (!updated_entries.isEmpty() && this.onDataUpdated != null)
             this.onDataUpdated.accept(updated_entries);
     }
