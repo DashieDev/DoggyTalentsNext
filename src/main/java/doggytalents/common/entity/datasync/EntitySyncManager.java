@@ -69,11 +69,11 @@ public class EntitySyncManager {
         final int id = entry.id();
         final boolean owned_this_entry = 
             0 <= id && id < this.values.length 
-            && this.values[id].syncEntry == entry;
+            && this.props.byId(id) == entry;
         if (!owned_this_entry) {
             throw new IllegalArgumentException("SyncEntry does not belong to this entity's EntitySyncProps");
         }
-        return (MutableSyncValueTriple<T>) this.values[entry.id()];
+        return (MutableSyncValueTriple<T>) this.values[id];
     }
 
     public <T> T get(EntitySyncProps.SyncEntry<T> entry) {
@@ -86,7 +86,7 @@ public class EntitySyncManager {
 
         final var wrapper = this.getEntry(entry);
 
-        final Object old_value = wrapper.value;
+        final T old_value = wrapper.value;
         if (Objects.equals(old_value, value))
             return;
 
