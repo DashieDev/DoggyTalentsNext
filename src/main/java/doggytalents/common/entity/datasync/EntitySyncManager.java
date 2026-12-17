@@ -1,12 +1,14 @@
 package doggytalents.common.entity.datasync;
 
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
 
@@ -14,20 +16,16 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import doggytalents.client.event.ClientEventHandler;
+import doggytalents.common.entity.datasync.EntitySyncProps.ImmutableSyncPair;
 import doggytalents.common.entity.datasync.EntitySyncProps.MutableSyncValueTriple;
 import doggytalents.common.entity.datasync.EntitySyncProps.SyncEntry;
 import doggytalents.common.lib.Constants;
 import doggytalents.common.network.DTNNetworkHandler.NetworkEvent.Context;
 import doggytalents.common.util.NetworkUtil;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.ByteBufUtil;
-import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.DecoderException;
 import doggytalents.common.network.IPacket;
 import doggytalents.common.network.PacketDistributor;
 import doggytalents.common.network.PacketHandler;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
@@ -38,13 +36,12 @@ public class EntitySyncManager {
     private final Entity entity;
     private final EntitySyncProps props;
 
-    private final MutableSyncValueTriple<Object>[] values;
+    private final MutableSyncValueTriple<?>[] values;
     private boolean isDirty = false;
 
     @Nullable
     private final SyncEntryUpdateCallback onDataUpdated;
 
-    @SuppressWarnings("unchecked")
     private EntitySyncManager(
             Entity entity,
             EntitySyncProps props,
@@ -83,10 +80,6 @@ public class EntitySyncManager {
         return getEntry(entry).value;
     }
 
-    //It doesn't make any sense for the client to call this (and forceUpdate) anyway as they
-    //are strictly the observer of the source of truth, which the mutation strictly belongs to the server
-    //We already do proper update on decodeNetworkSnapshotAndApply, which strictly merge the data
-    //to the client's storage without triggering any wierd side effects.
     public <T> void set(EntitySyncProps.SyncEntry<T> entry, T value) {
         if (this.entity.level().isClientSide) 
             return;
@@ -102,7 +95,7 @@ public class EntitySyncManager {
         this.isDirty = true;
 
         if (this.onDataUpdated != null)
-            this.onDataUpdated.accept(Set.of(entry)); //Server callback, one at a time. Many mid tick
+            this.onDataUpdated.accept(Set.of(entry));
     }
 
     public void forceUpdate(EntitySyncProps.SyncEntry<?> entry) {
@@ -115,7 +108,7 @@ public class EntitySyncManager {
         this.isDirty = true;
 
         if (this.onDataUpdated != null)
-            this.onDataUpdated.accept(Set.of(entry)); //Server callback, one at a time. Many mid tick
+            this.onDataUpdated.accept(Set.of(entry));
     }
 
     public void tick() {
@@ -156,61 +149,39 @@ public class EntitySyncManager {
     }
 
     private Optional<NetworkPacket> captureNetworkSnapshot(boolean onlyDirty) {
-        final var buf = createTempByteBuf(Unpooled.buffer());
-        byte[] to_encode = null;
-        try {
-            final var dirty_entries = Arrays.stream(this.values)
-                .filter(e -> onlyDirty ? e.isDirty() : true)
-                .toList();
-            if (dirty_entries.isEmpty()) 
-                return Optional.empty();
-            buf.writeVarInt(dirty_entries.size());
-            dirty_entries.forEach(value -> {
-                final var sync_entry = value.syncEntry;
-                final var sync_value = value.value;
-                buf.writeVarInt(sync_entry.id());
-                sync_entry.codec().encode(buf, sync_value);
-            });
-            to_encode = ByteBufUtil.getBytes(buf, 0, buf.writerIndex());
-        } catch (Exception e) {
-            LOGGER.error("Error encoding sync data", e);
-        } finally {
-            buf.release();
-        }
-        return Optional.ofNullable(to_encode)
-            .map(x -> new NetworkPacket(this.entity.getId(), x));
+        final var dirty_entries = Arrays.stream(this.values)
+            .filter(e -> onlyDirty ? e.isDirty() : true)
+            .<ImmutableSyncPair<?>>/*You don't understand the nightmarish wildcard capture invariant/covariant 
+            rabbit hole I just went down to just to add this to be able to shove
+            this list in the packet.... */map(MutableSyncValueTriple::immutable)
+            .toList(); 
+        
+        return Optional.of(dirty_entries)
+            .filter(x -> !x.isEmpty())
+            .map(x -> new NetworkPacket(this.entity.getId(), this.props, x));
     }
 
     private Set<SyncEntry<?>> decodeNetworkSnapshotAndApply(NetworkPacket packet) {
-        final var raw_bytes = packet.rawData();
-        final var temp_buf = createTempByteBuf(Unpooled.wrappedBuffer(raw_bytes));
-        final var updated_entries = new HashSet<SyncEntry<?>>();
-        try {
-            final int size = temp_buf.readVarInt();
-            for (int i = 0; i < size; ++i) {
-                final int entry_id = temp_buf.readVarInt();
-                final var entry = this.props.byId(entry_id);
-                tryDecodeAndApplyEntry(entry, temp_buf);
-                updated_entries.add(entry);
-            } 
-        }catch (Exception e) {
-            LOGGER.error("Error decoding sync data", e);
-        } finally {
-            temp_buf.release();
+        final var entries = packet.entries();
+        entries.forEach(this::tryDecodeAndApplyEntry);
+        
+        return entries.stream().map(ImmutableSyncPair::syncEntry)
+            .collect(Collectors.toSet());
+    }
+
+    private <T> void tryDecodeAndApplyEntry(ImmutableSyncPair<T> fromPacket) {
+        getEntry(fromPacket.syncEntry()).value = fromPacket.value();
+    }
+
+    public void onClientRecievedUpdate(NetworkPacket packet) {
+        if (packet.syncProps() != this.props) {
+            LOGGER.error(
+                "Mismatched EntitySyncProps for entity {} ({}): expected {}, got {}",
+                this.entity.getId(), this.entity.getType(), this.props, packet.syncProps()
+            );
+            return;
         }
-        return updated_entries;
-    }
-
-    private <T> void tryDecodeAndApplyEntry(SyncEntry<T> entry, FriendlyByteBuf buf) {
-        getEntry(entry).value = entry.codec().decode(buf);
-    }
-
-    private FriendlyByteBuf createTempByteBuf(ByteBuf buf) {
-        return NetworkUtil.createTempByteBuf(buf, this.entity::registryAccess);
-    }
-
-    public void onClientRecievedUpdate(NetworkPacket entries) {
-        final var updated_entries = this.decodeNetworkSnapshotAndApply(entries);
+        final var updated_entries = this.decodeNetworkSnapshotAndApply(packet);
         if (!updated_entries.isEmpty() && this.onDataUpdated != null)
             this.onDataUpdated.accept(updated_entries);
     }
@@ -221,20 +192,29 @@ public class EntitySyncManager {
 
     public static record NetworkPacket(
         int entityId,
-        byte[] rawData
+        EntitySyncProps syncProps,
+        List<ImmutableSyncPair<?>> entries
     ) {
         public static final IPacket<NetworkPacket> CODEC_AND_HANDLE = new IPacket<EntitySyncManager.NetworkPacket>() {
             @Override
             public void encode(NetworkPacket data, FriendlyByteBuf buf) {
-                buf.writeInt(data.entityId);
-                buf.writeByteArray(data.rawData());
+                buf.writeInt(data.entityId());
+                NetworkUtil.writeEntitySyncPropsToBuf(buf, data.syncProps());
+                buf.writeCollection(data.entries(), (target, entry) -> {
+                    entry.toNetwork(target);
+                });
             }
 
             @Override
             public NetworkPacket decode(FriendlyByteBuf buf) {
                 final int entity_id = buf.readInt();
-                final byte[] raw_data = buf.readByteArray();
-                return new NetworkPacket(entity_id, raw_data); 
+                final var sync_props = NetworkUtil.readEntitySyncPropsFromBuf(buf);
+                final var entries = buf.
+                    <ImmutableSyncPair<?>, List<ImmutableSyncPair<?>>>
+                    readCollection(ArrayList::new, (target) -> {
+                        return ImmutableSyncPair.fromNetwork(sync_props::byId, target);
+                    });
+                return new NetworkPacket(entity_id, sync_props, entries);
             }
 
             @Override

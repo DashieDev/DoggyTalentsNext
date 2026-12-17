@@ -15,6 +15,7 @@ import doggytalents.DoggyTalents;
 import doggytalents.api.registry.Accessory;
 import doggytalents.api.registry.TalentOption;
 import doggytalents.api.registry.Talent;
+import doggytalents.common.entity.datasync.EntitySyncProps;
 import doggytalents.common.variant.DogVariant;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.Holder;
@@ -50,6 +51,10 @@ public class NetworkUtil {
     public static StreamCodec
         <RegistryFriendlyByteBuf, SoundEvent> 
         SOUND_EVENT_CODEC = ByteBufCodecs.registry(Registries.SOUND_EVENT);
+
+    public static StreamCodec
+        <RegistryFriendlyByteBuf, EntitySyncProps> 
+        ENTITY_SYNC_PROPS_CODEC = ByteBufCodecs.registry(DoggyRegistries.Keys.ENTITY_SYNC_PROPS);
 
     public static void writeTalentToBuf(FriendlyByteBuf buf, Talent val) {
         var reg_buf = (RegistryFriendlyByteBuf) buf;
@@ -126,9 +131,14 @@ public class NetworkUtil {
         return SOUND_EVENT_CODEC.decode(reg_buf);
     }
 
-    @SuppressWarnings("deprecation")
-    public static FriendlyByteBuf createTempByteBuf(ByteBuf buf, Supplier<RegistryAccess> registryGetter) {
-        return new RegistryFriendlyByteBuf(buf, registryGetter.get());
+    public static void writeEntitySyncPropsToBuf(FriendlyByteBuf buf, EntitySyncProps val) {
+        var reg_buf = (RegistryFriendlyByteBuf) buf;
+        ENTITY_SYNC_PROPS_CODEC.encode(reg_buf, val);
+    }
+
+    public static EntitySyncProps readEntitySyncPropsFromBuf(FriendlyByteBuf buf) {
+        var reg_buf = (RegistryFriendlyByteBuf) buf;
+        return ENTITY_SYNC_PROPS_CODEC.decode(reg_buf);
     }
 
 }

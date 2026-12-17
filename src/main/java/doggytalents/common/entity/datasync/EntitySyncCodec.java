@@ -2,6 +2,7 @@ package doggytalents.common.entity.datasync;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,11 +14,14 @@ public interface EntitySyncCodec<T> {
 
     void encode(FriendlyByteBuf buf, T val);
     T decode(FriendlyByteBuf buf);
+    T snapshot(T data);
 
     public static <T> EntitySyncCodec<T> of(
         BiConsumer<FriendlyByteBuf, T> encoder, 
-        Function<FriendlyByteBuf, T> decoder
+        Function<FriendlyByteBuf, T> decoder,
+        UnaryOperator<T> extractEncode
     ) {
+        
         return new EntitySyncCodec<T>() {
             @Override
             public void encode(FriendlyByteBuf buf, T val) {
@@ -28,6 +32,11 @@ public interface EntitySyncCodec<T> {
             public T decode(FriendlyByteBuf buf) {
                 return decoder.apply(buf);
             }
+
+            @Override
+            public T snapshot(T data) {
+                return extractEncode.apply(data);
+            }
         };
     }
 
@@ -36,7 +45,8 @@ public interface EntitySyncCodec<T> {
             (buf, val) -> {
                 serializer.codec().encode((RegistryFriendlyByteBuf) buf, val);
             },
-            (buf) -> serializer.codec().decode((RegistryFriendlyByteBuf) buf)
+            (buf) -> serializer.codec().decode((RegistryFriendlyByteBuf) buf),
+            data -> serializer.copy(data)
         );
     }
 

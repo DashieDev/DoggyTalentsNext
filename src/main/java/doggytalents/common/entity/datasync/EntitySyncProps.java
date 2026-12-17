@@ -3,8 +3,11 @@ package doggytalents.common.entity.datasync;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+
+import net.minecraft.network.FriendlyByteBuf;
 
 public final class EntitySyncProps {
 
@@ -100,6 +103,34 @@ public final class EntitySyncProps {
 
         public void resetDirty() {
             this.isDirty = false;
+        }
+
+        public ImmutableSyncPair<T> snapshot() {
+            return new ImmutableSyncPair<T>(syncEntry, syncEntry.codec().snapshot(value));
+        }
+    }
+
+    public static record ImmutableSyncPair<T>(SyncEntry<T> syncEntry, T value) {
+        
+        public void toNetwork(FriendlyByteBuf buf) {
+            
+            final var sync_entry = this.syncEntry();
+            buf.writeVarInt(sync_entry.id());
+            sync_entry.codec().encode(buf, this.value());
+        }
+
+        public static ImmutableSyncPair<?> fromNetwork(
+            IntFunction<SyncEntry<?>> entryGetter, FriendlyByteBuf buf) {
+
+            final int id = buf.readVarInt();
+            final var sync_entry = entryGetter.apply(id);
+            
+            return decodeEntry(sync_entry, buf);
+        }
+
+        private static <A> ImmutableSyncPair<A> decodeEntry(SyncEntry<A> entry, FriendlyByteBuf buf) {
+            final var value = entry.codec().decode(buf);
+            return new ImmutableSyncPair<A>(entry, value);
         }
     }
 }
