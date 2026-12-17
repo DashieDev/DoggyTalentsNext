@@ -1,5 +1,6 @@
 package doggytalents.common.network;
 
+import doggytalents.common.entity.datasync.EntitySyncManager;
 import doggytalents.common.entity.texture.DogAllowedSkinManager;
 import doggytalents.common.network.packet.*;
 import doggytalents.common.network.packet.data.*;
@@ -72,6 +73,8 @@ public final class PacketHandler {
         registerPacket(new DogOnDutyPacket(), DogOnDutyData.class);
         registerPacket(new CarryMePacket(), CarryMeData.class);
         registerPacket(new DogAllowedSkinManager.Packet(), DogAllowedSkinManager.AllowedSkinEntryCompressed.class);
+        registerPacket(EntitySyncManager.NetworkPacket.CODEC_AND_HANDLE, 
+            EntitySyncManager.NetworkPacket.class);
     }
 
     public static <MSG> void send(PacketDistributor.PacketTarget<?> target, MSG message) {
