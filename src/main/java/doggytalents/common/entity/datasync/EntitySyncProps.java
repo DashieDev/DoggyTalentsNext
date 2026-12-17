@@ -27,9 +27,12 @@ public final class EntitySyncProps {
 
     public SyncEntry<?> byId(int id) {
         final boolean in_range = 0 <= id && id < this.entries.length;
-        if (!in_range)
-            //...could you suggest me a good exception message to validate and throw here?
-            throw new IndexOutOfBoundsException("");
+        if (!in_range) {
+            throw new IndexOutOfBoundsException(
+                "SyncEntry id %d out of range for EntitySyncProps (size: %d). Possible client/server mismatch."
+                    .formatted(id, this.entries.length)
+            );
+        }
         return this.entries[id];
     }
 
