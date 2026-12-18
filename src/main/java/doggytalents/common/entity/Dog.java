@@ -44,6 +44,11 @@ import doggytalents.common.entity.anim.DogPose;
 import doggytalents.common.entity.anim.DogWalkAnimationState;
 import doggytalents.common.entity.anim.DogAnimationManager.DogAnimDebugState;
 import doggytalents.common.entity.datasync.DogDataSyncManager;
+import doggytalents.common.entity.datasync.EntitySyncCodec;
+import doggytalents.common.entity.datasync.EntitySyncManager;
+import doggytalents.common.entity.datasync.EntitySyncProps;
+import doggytalents.common.entity.datasync.ISycnedEntity;
+import doggytalents.common.entity.datasync.EntitySyncProps.SyncEntry;
 import doggytalents.common.entity.DogIncapacitatedMananger.BandaidState;
 import doggytalents.common.entity.DogIncapacitatedMananger.DefeatedType;
 import doggytalents.common.entity.DogIncapacitatedMananger.IncapacitatedSyncState;
@@ -181,9 +186,14 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-public class Dog extends AbstractDog {
+public class Dog extends AbstractDog implements ISycnedEntity {
 
-    private static final EntityDataAccessor<Optional<Component>> LAST_KNOWN_NAME = SynchedEntityData.defineId(Dog.class, EntityDataSerializers.OPTIONAL_COMPONENT);
+    private static final EntitySyncProps.Builder SYNC_BUILDER = EntitySyncProps.builder();
+
+    private static final SyncEntry<Optional<Component>> LAST_KNOWN_NAME = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(EntityDataSerializers.OPTIONAL_COMPONENT),
+        () -> Optional.empty()
+    );
     
     /**
      *     Bit number      Decimal Val         Flag
@@ -210,29 +220,95 @@ public class Dog extends AbstractDog {
      *     .
      *     31              2^31                <Reserved>
      */
-    private static final EntityDataAccessor<Integer> DOG_FLAGS = SynchedEntityData.defineId(Dog.class, EntityDataSerializers.INT);
+    private static final SyncEntry<Integer> DOG_FLAGS = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(EntityDataSerializers.INT),
+        () -> 0
+    );
 
-    private static final EntityDataAccessor<Float> HUNGER_INT = SynchedEntityData.defineId(Dog.class, EntityDataSerializers.FLOAT);
-   
-    private static final EntityDataAccessor<ItemStack> BONE_VARIANT = SynchedEntityData.defineId(Dog.class, EntityDataSerializers.ITEM_STACK);
+    private static final SyncEntry<Float> HUNGER_INT = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(EntityDataSerializers.FLOAT),
+        () -> 60F
+    );
 
-    private static final EntityDataAccessor<Integer> INCAP_VAL = SynchedEntityData.defineId(Dog.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> ANIMATION = SynchedEntityData.defineId(Dog.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> ANIM_SYNC_TIME = SynchedEntityData.defineId(Dog.class, EntityDataSerializers.INT);
+    private static final SyncEntry<ItemStack> BONE_VARIANT = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(EntityDataSerializers.ITEM_STACK),
+        () -> ItemStack.EMPTY
+    );
 
-    private static final EntityDataAccessor<DogVariant> DOG_VARIANT = SynchedEntityData.defineId(Dog.class, DoggySerializers.DOG_VARIANT_SERIALIZER);
-    private static final EntityDataAccessor<DogLevel> DOG_LEVEL = SynchedEntityData.defineId(Dog.class, DoggySerializers.DOG_LEVEL_SERIALIZER);
-    private static final EntityDataAccessor<DogGender> GENDER = SynchedEntityData.defineId(Dog.class,  DoggySerializers.GENDER_SERIALIZER);
-    private static final EntityDataAccessor<DogMode> MODE = SynchedEntityData.defineId(Dog.class, DoggySerializers.MODE_SERIALIZER);
-    private static final EntityDataAccessor<Dimension2BlockPosMap> DOG_BED_LOCATION = SynchedEntityData.defineId(Dog.class, DoggySerializers.DIM2BLOCKPOS_SERIALIZER);
-    private static final EntityDataAccessor<Dimension2BlockPosMap> DOG_BOWL_LOCATION = SynchedEntityData.defineId(Dog.class, DoggySerializers.DIM2BLOCKPOS_SERIALIZER);
-    private static final EntityDataAccessor<IncapacitatedSyncState> DOG_INCAP_SYNC_STATE = SynchedEntityData.defineId(Dog.class, DoggySerializers.INCAP_SYNC_SERIALIZER);
-    private static final EntityDataAccessor<List<DoggyArtifactItem>> ARTIFACTS = SynchedEntityData.defineId(Dog.class, DoggySerializers.ARTIFACTS_SERIALIZER);
-    private static final EntityDataAccessor<DogSize> DOG_SIZE = SynchedEntityData.defineId(Dog.class,  DoggySerializers.DOG_SIZE_SERIALIZER);
-    private static final EntityDataAccessor<DogSkinData> CUSTOM_SKIN = SynchedEntityData.defineId(Dog.class,  DoggySerializers.DOG_SKIN_DATA_SERIALIZER);
-    private static final EntityDataAccessor<DogPettingState> DOG_PETTING_STATE = SynchedEntityData.defineId(Dog.class,  DoggySerializers.DOG_PETTING_STATE);
-    private static final EntityDataAccessor<DogAnimDebugState> DOG_ANIM_DEBUG_STATE = SynchedEntityData.defineId(Dog.class,  DoggySerializers.DOG_ANIM_DEBUG_STATE);
-    private static final EntityDataAccessor<DogSleepOnState> DOG_SLEEP_ON_STATE = SynchedEntityData.defineId(Dog.class,  DoggySerializers.DOG_SLEEP_ON_STATE);
+    private static final SyncEntry<Integer> INCAP_VAL = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(EntityDataSerializers.INT),
+        () -> 0
+    );
+    private static final SyncEntry<Integer> ANIMATION = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(EntityDataSerializers.INT),
+        () -> 0
+    );
+    private static final SyncEntry<Integer> ANIM_SYNC_TIME = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(EntityDataSerializers.INT),
+        () -> 0
+    );
+
+    private static final SyncEntry<DogVariant> DOG_VARIANT = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DOG_VARIANT_SERIALIZER),
+        () -> DogVariantUtil.getDefault()
+    );
+    private static final SyncEntry<DogLevel> DOG_LEVEL = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DOG_LEVEL_SERIALIZER),
+        () -> new DogLevel(0, 0)
+    );
+    private static final SyncEntry<DogGender> GENDER = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.GENDER_SERIALIZER),
+        () -> DogGender.UNISEX
+    );
+    private static final SyncEntry<DogMode> MODE = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.MODE_SERIALIZER),
+        () -> DogMode.DOCILE
+    );
+    private static final SyncEntry<Dimension2BlockPosMap> DOG_BED_LOCATION = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DIM2BLOCKPOS_SERIALIZER),
+        () -> new Dimension2BlockPosMap()
+    );
+    private static final SyncEntry<Dimension2BlockPosMap> DOG_BOWL_LOCATION = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DIM2BLOCKPOS_SERIALIZER),
+        () -> new Dimension2BlockPosMap()
+    );
+    private static final SyncEntry<IncapacitatedSyncState> DOG_INCAP_SYNC_STATE = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.INCAP_SYNC_SERIALIZER),
+        () -> IncapacitatedSyncState.NONE
+    );
+    private static final SyncEntry<List<DoggyArtifactItem>> ARTIFACTS = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.ARTIFACTS_SERIALIZER),
+        () -> new ArrayList<DoggyArtifactItem>(3)
+    );
+    private static final SyncEntry<DogSize> DOG_SIZE = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DOG_SIZE_SERIALIZER),
+        () -> DogSize.MODERATO
+    );
+    private static final SyncEntry<DogSkinData> CUSTOM_SKIN = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DOG_SKIN_DATA_SERIALIZER),
+        () -> DogSkinData.NULL
+    );
+    private static final SyncEntry<DogPettingState> DOG_PETTING_STATE = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DOG_PETTING_STATE),
+        () -> DogPettingState.NULL
+    );
+    private static final SyncEntry<DogAnimDebugState> DOG_ANIM_DEBUG_STATE = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DOG_ANIM_DEBUG_STATE),
+        () -> DogAnimDebugState.NONE
+    );
+    private static final SyncEntry<DogSleepOnState> DOG_SLEEP_ON_STATE = SYNC_BUILDER.entry(
+        EntitySyncCodec.wrap(DoggySerializers.DOG_SLEEP_ON_STATE),
+        () -> DogSleepOnState.NULL
+    );
+    
+    public static final EntitySyncProps SYNC_PROPS = SYNC_BUILDER.buildAndConsume(); 
+
+    private final EntitySyncManager entityData = EntitySyncManager
+        .create(this, SYNC_PROPS, this::onDogSyncedDataUpdated);
+    @Override
+    public EntitySyncManager getSyncManager() {
+        return this.entityData;
+    }
 
     // Cached values
     private final Cache<Integer> spendablePoints = Cache.make(this::getSpendablePointsInternal);
@@ -343,31 +419,6 @@ public class Dog extends AbstractDog {
 
         this.dogAi = new DogAiManager(this, this.level().getProfilerSupplier());
         this.dogAi.init();
-    }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DOG_VARIANT, DogVariantUtil.getDefault());
-        builder.define(LAST_KNOWN_NAME, Optional.empty());
-        builder.define(DOG_FLAGS, 0);
-        builder.define(GENDER, DogGender.UNISEX);
-        builder.define(MODE, DogMode.DOCILE);
-        builder.define(HUNGER_INT, 60F);
-        builder.define(CUSTOM_SKIN, DogSkinData.NULL);
-        builder.define(DOG_LEVEL, new DogLevel(0, 0));
-        builder.define(DOG_INCAP_SYNC_STATE, IncapacitatedSyncState.NONE);
-        builder.define(DOG_SIZE, DogSize.MODERATO);
-        builder.define(BONE_VARIANT, ItemStack.EMPTY);
-        builder.define(ARTIFACTS, new ArrayList<DoggyArtifactItem>(3));
-        builder.define(DOG_BED_LOCATION, new Dimension2BlockPosMap());
-        builder.define(DOG_BOWL_LOCATION, new Dimension2BlockPosMap());
-        builder.define(INCAP_VAL, 0);
-        builder.define(ANIMATION, 0);
-        builder.define(ANIM_SYNC_TIME, 0);
-        builder.define(DOG_ANIM_DEBUG_STATE, DogAnimDebugState.NONE);
-        builder.define(DOG_PETTING_STATE, DogPettingState.NULL);
-        builder.define(DOG_SLEEP_ON_STATE, DogSleepOnState.NULL);
     }
 
     @Override
@@ -664,6 +715,7 @@ public class Dog extends AbstractDog {
         }
 
         if (!this.level().isClientSide) {
+            this.entityData.tick();
             this.dogSyncedDataManager.tick();
         }
     }
@@ -3246,44 +3298,41 @@ public class Dog extends AbstractDog {
         return this.dogDuplicateDetection;
     }
 
-    @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        super.onSyncedDataUpdated(key);
-        if (DOG_VARIANT.equals(key)) {
-            this.refreshAlterations();
-        }
+    public void onDogSyncedDataUpdated(Set<SyncEntry<?>> updatedEntries) {
         
-        if (ARTIFACTS.equals(key)) {
+        final var need_refresh_entries = Set.of(DOG_VARIANT, ARTIFACTS);
+        final boolean should_refresh = !Collections.disjoint(updatedEntries, need_refresh_entries); 
+        if (should_refresh) {
             this.refreshAlterations();
         }
 
-        if (DOG_LEVEL.equals(key)) {
+        if (updatedEntries.contains(DOG_LEVEL)) {
             this.spendablePoints.markForRefresh();
             float h = this.getDogLevel().getMaxHealth();
             if (h != this.getMaxHealth())
                 this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(h);
         }
 
-        if (DOG_SIZE.equals(key)) {
+        if (updatedEntries.contains(DOG_SIZE)) {
             this.refreshDimensions();
         }
 
-        if (this.level().isClientSide && CUSTOM_SKIN.equals(key)) {
+        if (this.level().isClientSide && updatedEntries.contains(CUSTOM_SKIN)) {
             this.clientSkin = DogSkinHolder.pendingResolve();
         }
 
-        if (ANIMATION.equals(key)) {
+        if (updatedEntries.contains(ANIMATION)) {
             this.animationManager.onAnimationChange(getAnim());
         }
-        if (ANIM_SYNC_TIME.equals(key)) {
+        if (updatedEntries.contains(ANIM_SYNC_TIME)) {
             this.animationManager.onSyncTimeUpdated();
         }
 
-        if (HUNGER_INT.equals(key)) {
+        if (updatedEntries.contains(HUNGER_INT)) {
             this.hungerManager.onHungerUpdated(this.getDogHunger());
         }
 
-        if (!this.level().isClientSide && MODE.equals(key)) {
+        if (!this.level().isClientSide && updatedEntries.contains(MODE)) {
             var mode = getMode();
             this.incapacitatedMananger.onModeUpdate(mode);
             if (mode == DogMode.INJURED) {
@@ -3292,19 +3341,19 @@ public class Dog extends AbstractDog {
             updateWanderState(mode);
         }
 
-        if (DOG_PETTING_STATE.equals(key)) {
+        if (updatedEntries.contains(DOG_PETTING_STATE)) {
             if (this.level().isClientSide)
                 DTNClientPettingManager.get().onPettingUpdate(this, getPettingState());
         }
 
-        if (DOG_ANIM_DEBUG_STATE.equals(key)) {
+        if (updatedEntries.contains(DOG_ANIM_DEBUG_STATE)) {
             var debug_state = getDogAnimDebugState();
             if (!debug_state.isNone() && !this.level().isClientSide) {
                 this.dogAi.forceStopAllGoal();
             }
             this.animationManager.onDebugUpdate(debug_state);
         }
-        if (DOG_SLEEP_ON_STATE.equals(key)) {
+        if (updatedEntries.contains(DOG_SLEEP_ON_STATE)) {
             DogSleepOnManager.onDogSleepOnDataUpdated(this, getSleepOnState());
         }
     }
@@ -3329,6 +3378,7 @@ public class Dog extends AbstractDog {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
+        this.entityData.onStartSeenByPlayer(player);
         this.dogSyncedDataManager.onStartBeingSeenBy(player);
     }
 
@@ -4051,11 +4101,11 @@ public class Dog extends AbstractDog {
         this.modifyListSyncedData(ARTIFACTS, modify);
     }
 
-    public <T> void modifyListSyncedData(EntityDataAccessor<List<T>> key, Consumer<List<T>> modify) {
+    public <T> void modifyListSyncedData(SyncEntry<List<T>> key, Consumer<List<T>> modify) {
         modifySyncedData(key, modify, x -> new ArrayList<>(x));
     }
 
-    public <T> void modifySyncedData(EntityDataAccessor<T> key, Consumer<T> modify, Function<T, T> copyFunc) {
+    public <T> void modifySyncedData(SyncEntry<T> key, Consumer<T> modify, Function<T, T> copyFunc) {
         var result = copyFunc.apply(this.entityData.get(key));
         modify.accept(result);
         this.entityData.set(key, result);
