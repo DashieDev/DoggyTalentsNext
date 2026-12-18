@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import doggytalents.api.DoggyTalentsAPI;
 import doggytalents.api.registry.*;
+import doggytalents.common.entity.datasync.EntitySyncProps;
 import doggytalents.common.util.Util;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
@@ -20,11 +21,13 @@ public class DoggyRegistries {
         public static final ResourceKey<Registry<AccessoryType>> ACCESSORY_TYPE_REGISTRY = regKey("accessory_type");
         public static final ResourceKey<Registry<DogVariant>> DOG_VARIANT = regKey("dog_variant");
         public static final ResourceKey<Registry<TalentOption<?>>> TALENT_OPTION = regKey("talent_options");
+        public static final ResourceKey<Registry<EntitySyncProps>> ENTITY_SYNC_PROPS = regKey("entity_sync_props");
         // public static final ResourceKey<Registry<Bed>> BEDDING_REGISTRY = regKey("bedding");
         // public static final ResourceLocation CASING_REGISTRY = regKey("casing");
     }
 
     public static Supplier<Registry<DogVariant>> DOG_VARIANT;
+    public static Supplier<Registry<EntitySyncProps>> ENTITY_SYNC_PROPS;
 
     public static void newRegistry() {
         DoggyTalentsAPI.TALENTS = makeRegistry(Keys.TALENTS_REGISTRY, Talent.class);
@@ -32,6 +35,7 @@ public class DoggyRegistries {
         DoggyTalentsAPI.ACCESSORY_TYPE = makeRegistry(Keys.ACCESSORY_TYPE_REGISTRY, AccessoryType.class);
         DoggyTalentsAPI.TALENT_OPTIONS = makeDogSyncRegistry();
         DOG_VARIANT = makeRegistry(Keys.DOG_VARIANT, DogVariant.class, Util.getResource("missing"));
+        ENTITY_SYNC_PROPS = makeEntitySyncRegistry(event);
     }
 
     private static <T> Supplier<Registry<T>> makeRegistry(final ResourceKey<Registry<T>> key, Class<T> type) {
@@ -45,6 +49,13 @@ public class DoggyRegistries {
         var ret = FabricRegistryBuilder.createSimple(Keys.TALENT_OPTION)
             .attribute(RegistryAttribute.SYNCED)
             .buildAndRegister();
+        return () -> ret;
+    }
+
+    private static Supplier<Registry<EntitySyncProps>> makeEntitySyncRegistry(NewRegistryEvent event) {
+        final var builder = new RegistryBuilder<EntitySyncProps>(Keys.ENTITY_SYNC_PROPS);
+        builder.sync(true);
+        var ret = event.create(builder);
         return () -> ret;
     }
 

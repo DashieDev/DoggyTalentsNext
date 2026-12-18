@@ -179,5 +179,7 @@ public class DoggyTalentsNext {
     //     }
     // }x
 
-
+    //FABRIC TODO
+    //register ENTITY_SYNC_PROPS
+    //remove fabric dedicated sync
 }
