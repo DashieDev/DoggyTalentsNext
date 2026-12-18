@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import doggytalents.api.DoggyTalentsAPI;
 import doggytalents.api.registry.*;
+import doggytalents.common.entity.datasync.EntitySyncProps;
 import doggytalents.common.util.Util;
 import doggytalents.common.variant.DogVariant;
 import net.minecraft.core.Registry;
@@ -21,11 +22,13 @@ public class DoggyRegistries {
         public static final ResourceLocation ACCESSORY_TYPE_REGISTRY = Util.getResource("accessory_type");
         public static final ResourceLocation DOG_VARIANT = Util.getResource("dog_variant");
         public static final ResourceLocation TALENT_OPTION = Util.getResource("talent_options");
+        public static final ResourceKey<Registry<EntitySyncProps>> ENTITY_SYNC_PROPS = regKey("entity_sync_props");
         // public static final ResourceLocation BEDDING_REGISTRY = Util.getResource("bedding");
         // public static final ResourceLocation CASING_REGISTRY = Util.getResource("casing");
     }
 
     public static Supplier<IForgeRegistry<DogVariant>> DOG_VARIANT;
+    public static Supplier<Registry<EntitySyncProps>> ENTITY_SYNC_PROPS;
 
     public static void newRegistry(NewRegistryEvent event) {
         DoggyTalentsAPI.TALENTS = event.create(makeRegistry(Keys.TALENTS_REGISTRY, Talent.class));
@@ -33,6 +36,7 @@ public class DoggyRegistries {
         DoggyTalentsAPI.ACCESSORY_TYPE = event.create(makeRegistry(Keys.ACCESSORY_TYPE_REGISTRY, AccessoryType.class).disableSync());
         DoggyTalentsAPI.TALENT_OPTIONS = makeDogSyncRegistry(event);
         DOG_VARIANT = makeRegistry(event, Keys.DOG_VARIANT, DogVariant.class, Util.getResource("missing"));
+        ENTITY_SYNC_PROPS = makeEntitySyncRegistry(event);
     }
 
     private static <T> RegistryBuilder<T> makeRegistry(final ResourceLocation rl, Class<T> type) {
@@ -53,5 +57,12 @@ public class DoggyRegistries {
         //builder.sync(true);
         var ret = event.create(builder);
         return ret;
+    }
+
+    private static Supplier<Registry<EntitySyncProps>> makeEntitySyncRegistry(NewRegistryEvent event) {
+        final var builder = new RegistryBuilder<EntitySyncProps>(Keys.ENTITY_SYNC_PROPS);
+        builder.sync(true);
+        var ret = event.create(builder);
+        return () -> ret;
     }
 }

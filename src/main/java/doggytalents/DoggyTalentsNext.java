@@ -84,6 +84,7 @@ public class DoggyTalentsNext {
         DoggyContainerTypes.CONTAINERS.register(modEventBus);
         DoggySerializers.SERIALIZERS.register(modEventBus);
         TalentsOptions.TALENT_OPTIONS.register(modEventBus);
+        DoggyEntitySyncProps.ENTITY_SYNC_PROPS.register(modEventBus);
         DoggySounds.SOUNDS.register(modEventBus);
         DoggyRecipeSerializers.RECIPE_SERIALIZERS.register(modEventBus);
         DoggyTalents.TALENTS.register(modEventBus);
