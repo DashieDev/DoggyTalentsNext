@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 import doggytalents.common.entity.Dog;
 import doggytalents.common.entity.datasync.EntitySyncProps;
 import doggytalents.common.lib.Constants;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
 
 public class DoggyEntitySyncProps {
     

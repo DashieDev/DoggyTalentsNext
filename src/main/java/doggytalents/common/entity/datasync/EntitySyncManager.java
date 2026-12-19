@@ -20,10 +20,10 @@ import doggytalents.common.entity.datasync.EntitySyncProps.ImmutableSyncPair;
 import doggytalents.common.entity.datasync.EntitySyncProps.MutableSyncValueTriple;
 import doggytalents.common.entity.datasync.EntitySyncProps.SyncEntry;
 import doggytalents.common.lib.Constants;
-import doggytalents.common.network.DTNNetworkHandler.NetworkEvent.Context;
+import net.minecraftforge.network.NetworkEvent.Context;
 import doggytalents.common.util.NetworkUtil;
 import doggytalents.common.network.IPacket;
-import doggytalents.common.network.PacketDistributor;
+import net.minecraftforge.network.PacketDistributor;
 import doggytalents.common.network.PacketHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -223,7 +223,7 @@ public class EntitySyncManager {
                 //the entity via the Minecraft instance, and then redirect the data back to
                 //onClientRecievedUpdate here at that entity's EntitySyncManager queried via the interface.
                 ctx.get().enqueueWork(() -> {
-                    if (!ctx.get().isClientRecipent())
+                    if (!ctx.get().getDirection().getReceptionSide().isClient())
                         return;
                     ClientEventHandler.onEntityDataSyncUpdated(data);
                 });

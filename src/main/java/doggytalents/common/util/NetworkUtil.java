@@ -39,9 +39,9 @@ public class NetworkUtil {
     //     <RegistryFriendlyByteBuf, SoundEvent> 
     //     SOUND_EVENT_CODEC = ByteBufCodecs.registry(Registries.SOUND_EVENT);
 
-    public static StreamCodec
-        <RegistryFriendlyByteBuf, EntitySyncProps> 
-        ENTITY_SYNC_PROPS_CODEC = ByteBufCodecs.registry(DoggyRegistries.Keys.ENTITY_SYNC_PROPS);
+    // public static StreamCodec
+    //     <RegistryFriendlyByteBuf, EntitySyncProps> 
+    //     ENTITY_SYNC_PROPS_CODEC = ByteBufCodecs.registry(DoggyRegistries.Keys.ENTITY_SYNC_PROPS);
 
     public static void writeTalentToBuf(FriendlyByteBuf buf, Talent val) {
         // var reg_buf = (RegistryFriendlyByteBuf) buf;
@@ -131,13 +131,15 @@ public class NetworkUtil {
     }
 
     public static void writeEntitySyncPropsToBuf(FriendlyByteBuf buf, EntitySyncProps val) {
-        var reg_buf = (RegistryFriendlyByteBuf) buf;
-        ENTITY_SYNC_PROPS_CODEC.encode(reg_buf, val);
+        // var reg_buf = (RegistryFriendlyByteBuf) buf;
+        // ENTITY_SYNC_PROPS_CODEC.encode(reg_buf, val);
+        buf.writeRegistryIdUnsafe(DoggyRegistries.ENTITY_SYNC_PROPS.get(), val);
     }
 
     public static EntitySyncProps readEntitySyncPropsFromBuf(FriendlyByteBuf buf) {
-        var reg_buf = (RegistryFriendlyByteBuf) buf;
-        return ENTITY_SYNC_PROPS_CODEC.decode(reg_buf);
+        // var reg_buf = (RegistryFriendlyByteBuf) buf;
+        // return ENTITY_SYNC_PROPS_CODEC.decode(reg_buf);
+        return buf.readRegistryIdUnsafe(DoggyRegistries.ENTITY_SYNC_PROPS.get());
     }
 
 }

@@ -5,7 +5,6 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -43,9 +42,9 @@ public interface EntitySyncCodec<T> {
     public static <T> EntitySyncCodec<T> wrap(EntityDataSerializer<T> serializer) {
         return of(
             (buf, val) -> {
-                serializer.codec().encode((RegistryFriendlyByteBuf) buf, val);
+                serializer.write(buf, val);
             },
-            (buf) -> serializer.codec().decode((RegistryFriendlyByteBuf) buf),
+            (buf) -> serializer.read(buf),
             data -> serializer.copy(data)
         );
     }
