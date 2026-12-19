@@ -2,6 +2,7 @@ package doggytalents.common.entity.datasync;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 import doggytalents.api.registry.AccessoryInstance;
@@ -38,6 +39,22 @@ public class DogDataSyncManager {
         return this.accessories;
     }
 
+    public List<TalentInstance> talentSnapshots() {
+        return this.talents.stream().map(TalentInstance::copy)
+            .toList();
+    }
+
+    public List<AccessoryInstance> accessoriesSnapshots() {
+        return this.accessories.stream().map(AccessoryInstance::copy)
+            .toList();
+    }
+
+    public List<TalentInstance> talentNeedRefreshSnapshot() {
+        return this.talentsNeedsRefresh.values().stream()
+            .map(TalentInstance::copy)
+            .toList();
+    }
+
     public void setTalentsDirty() {
         if (this.dog.level().isClientSide)
             return;
@@ -67,7 +84,7 @@ public class DogDataSyncManager {
 
     private void sendAllDataTo(ServerPlayer seenBy) {
         PacketHandler.send(PacketDistributor.PLAYER.with(() -> seenBy), 
-            new DogSyncData(this.dog.getId(), talents(), accessories(), null)
+            new DogSyncData(this.dog.getId(), new ArrayList<>(this.talentSnapshots()), new ArrayList<>(this.accessoriesSnapshots()), null)
         );
     }
 
@@ -77,15 +94,15 @@ public class DogDataSyncManager {
         ArrayList<TalentInstance> needRefresh = null;
         if (accessoriesDirty) {
             accessoriesDirty = false;
-            accessories = new ArrayList<>(this.accessories());
+            accessories = new ArrayList<>(this.accessoriesSnapshots());
         }
         if (talentsDirty) {
             talentsDirty = false;
-            talents = new ArrayList<>(this.talents());
+            talents = new ArrayList<>(this.talentSnapshots());
             this.talentsNeedsRefresh.clear();
         }
         if (!this.talentsNeedsRefresh.isEmpty()) {
-            needRefresh = new ArrayList<>(this.talentsNeedsRefresh.values());
+            needRefresh = new ArrayList<>(this.talentNeedRefreshSnapshot());
             this.talentsNeedsRefresh.clear();
         }
         PacketHandler.send(PacketDistributor.TRACKING_ENTITY.with(() -> this.dog), 
