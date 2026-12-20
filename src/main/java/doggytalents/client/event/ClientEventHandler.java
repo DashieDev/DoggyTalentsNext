@@ -286,7 +286,7 @@ public class ClientEventHandler {
         var level = mc.level;
         if (level == null)
             return;
-        var e = level.getEntity(data.dogId);
+        var e = level.getEntity(data.dogId());
         if (!(e instanceof Dog dog))
             return;
         dog.dogSyncedDataManager.updateFromDataPacketFromServer(data);
