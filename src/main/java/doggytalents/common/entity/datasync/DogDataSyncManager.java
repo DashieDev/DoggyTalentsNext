@@ -84,29 +84,29 @@ public class DogDataSyncManager {
 
     private void sendAllDataTo(ServerPlayer seenBy) {
         PacketHandler.send(PacketDistributor.PLAYER.with(() -> seenBy), 
-            new DogSyncData(this.dog.getId(), new ArrayList<>(this.talentSnapshots()), new ArrayList<>(this.accessoriesSnapshots()), null)
+            DogSyncData.of(this.dog.getId(), this.talentSnapshots(), this.accessoriesSnapshots(), null)
         );
     }
 
     private void broadcastChangesToClients() {
-        ArrayList<AccessoryInstance> accessories = null;
-        ArrayList<TalentInstance> talents = null;
-        ArrayList<TalentInstance> needRefresh = null;
+        List<AccessoryInstance> accessories = null;
+        List<TalentInstance> talents = null;
+        List<TalentInstance> needRefresh = null;
         if (accessoriesDirty) {
             accessoriesDirty = false;
-            accessories = new ArrayList<>(this.accessoriesSnapshots());
+            accessories = this.accessoriesSnapshots();
         }
         if (talentsDirty) {
             talentsDirty = false;
-            talents = new ArrayList<>(this.talentSnapshots());
+            talents = this.talentSnapshots();
             this.talentsNeedsRefresh.clear();
         }
         if (!this.talentsNeedsRefresh.isEmpty()) {
-            needRefresh = new ArrayList<>(this.talentNeedRefreshSnapshot());
+            needRefresh = this.talentNeedRefreshSnapshot();
             this.talentsNeedsRefresh.clear();
         }
         PacketHandler.send(PacketDistributor.TRACKING_ENTITY.with(() -> this.dog), 
-            new DogSyncData(this.dog.getId(), talents, accessories, needRefresh)
+            DogSyncData.of(this.dog.getId(), talents, accessories, needRefresh)
         );
     }
 

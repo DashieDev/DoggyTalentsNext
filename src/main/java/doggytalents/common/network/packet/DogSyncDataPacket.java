@@ -1,6 +1,7 @@
 package doggytalents.common.network.packet;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 import doggytalents.api.DoggyTalentsAPI;
@@ -17,7 +18,7 @@ public class DogSyncDataPacket implements IPacket<DogSyncData> {
 
     @Override
     public void encode(DogSyncData data, FriendlyByteBuf buf) {
-        buf.writeInt(data.dogId);
+        buf.writeInt(data.dogId());
         var talentsOptional = data.talents();
         if (talentsOptional.isPresent()) {
             buf.writeInt(ReadState.TALENTS.getId());
@@ -36,7 +37,7 @@ public class DogSyncDataPacket implements IPacket<DogSyncData> {
         buf.writeInt(ReadState.FINISH.getId());
     }
 
-    private void writeTalents(ArrayList<TalentInstance> talents, FriendlyByteBuf buf) {
+    private void writeTalents(List<TalentInstance> talents, FriendlyByteBuf buf) {
         buf.writeInt(talents.size());
 
         for (TalentInstance inst : talents) {
@@ -45,7 +46,7 @@ public class DogSyncDataPacket implements IPacket<DogSyncData> {
         }
     }
 
-    private void writeAccessories(ArrayList<AccessoryInstance> value, FriendlyByteBuf buf) {
+    private void writeAccessories(List<AccessoryInstance> value, FriendlyByteBuf buf) {
         buf.writeInt(value.size());
 
         for (AccessoryInstance inst : value) {
@@ -58,9 +59,9 @@ public class DogSyncDataPacket implements IPacket<DogSyncData> {
     public DogSyncData decode(FriendlyByteBuf buf) {
         int dogId = buf.readInt();
         var readState = ReadState.fromId(buf.readInt());
-        ArrayList<TalentInstance> talents = null;
-        ArrayList<AccessoryInstance> accessories = null;
-        ArrayList<TalentInstance> refreshOptions = null;
+        List<TalentInstance> talents = null;
+        List<AccessoryInstance> accessories = null;
+        List<TalentInstance> refreshOptions = null;
         while (readState != ReadState.FINISH) {
             if (readState == ReadState.TALENTS) {
                 talents = readTalents(buf);
@@ -72,10 +73,10 @@ public class DogSyncDataPacket implements IPacket<DogSyncData> {
             readState = ReadState.fromId(buf.readInt());
         }
 
-        return new DogSyncData(dogId, talents, accessories, refreshOptions);
+        return DogSyncData.of(dogId, talents, accessories, refreshOptions);
     }
 
-    private ArrayList<TalentInstance> readTalents(FriendlyByteBuf buf) {
+    private List<TalentInstance> readTalents(FriendlyByteBuf buf) {
         int size = buf.readInt();
         var newInst = new ArrayList<TalentInstance>(size);
         for (int i = 0; i < size; i++) {
@@ -86,7 +87,7 @@ public class DogSyncDataPacket implements IPacket<DogSyncData> {
         return newInst;
     }
 
-    private ArrayList<AccessoryInstance> readAccessories(FriendlyByteBuf buf) {
+    private List<AccessoryInstance> readAccessories(FriendlyByteBuf buf) {
         int size = buf.readInt();
         var newInst = new ArrayList<AccessoryInstance>(size);
 
