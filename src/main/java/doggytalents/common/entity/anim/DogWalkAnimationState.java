@@ -45,7 +45,7 @@ public class DogWalkAnimationState {
         float new_speed = this.speedDynamic.update(1/20f, rawDeltaMove * 4);
         setSpeed(new_speed);
         
-        this.position = shouldResetPosition(speed0, runningValue0) ? 
+        this.position = shouldResetPosition(speed0, this.walkState) ? 
             this.speed : this.position + this.speed;
         
         updateRunningValue(rawDeltaMove);
@@ -53,8 +53,8 @@ public class DogWalkAnimationState {
         updateBankingValue();
     }
 
-    private boolean shouldResetPosition(float speed0, float running0) {
-        return speed0 < Mth.EPSILON && running0 <= this.runningThreshold();
+    private boolean shouldResetPosition(float speed0, WalkState walkState0) {
+        return speed0 < Mth.EPSILON && walkState0 != WalkState.RUN;
     }
 
     private void updateRunningState(float runningValue) {
