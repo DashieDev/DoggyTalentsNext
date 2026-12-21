@@ -81,6 +81,7 @@ public class DogWalkAnimationState {
                 if (runningValue < this.runningThreshold()) {
                     this.runBlendTick = 0;
                     this.runAnimStopAt = this.position;
+                    this.position = 0;
                     yield WalkState.RIT;
                 }
 
@@ -89,7 +90,6 @@ public class DogWalkAnimationState {
             case RIT -> {
                 ++this.runBlendTick;
                 if (this.runBlendTick >= RIT_TIME) {
-                    this.position = 0;
                     yield WalkState.WALK;
                 }
 
