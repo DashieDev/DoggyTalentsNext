@@ -1,5 +1,6 @@
 package doggytalents.common.entity.anim;
 
+import doggytalents.api.anim.DogAnimation;
 import doggytalents.common.entity.Dog;
 import doggytalents.common.util.Util;
 import net.minecraft.util.Mth;
@@ -14,14 +15,17 @@ public class DogWalkAnimationState {
     private float position;
 
     //Running State
-    private float runningValue = 0;
-    private float runningValue0 = 0;    
-    public static enum WalkState { WALK, ACCEL, RUN, RIT }
+    private float runningValue = 0; 
+    public static enum WalkState { WALK, ACCEL, RUN, RIT_TENSION, RIT_RESOLVE }
     private WalkState walkState = WalkState.WALK;
-    private static final int ACCEL_TIME = 5; 
-    private static final int RIT_TIME = 5; 
+    private static final int ACCEL_TIME = 3; 
+    private static final int RIT_RESOLVE_TIME = 3; 
+    public static final int RIT_TENSION_MAX_TIMESTAMP = 290;
+    // 6 ticks compress = 290 milis 
     public float runAnimStopAt = 0;
     private int runBlendTick;
+    private int ritTensionTick = 0;
+    public int lastRitTensionTick = 0;
 
     //Banking State
     private float prevYRot = 0;
@@ -80,16 +84,39 @@ public class DogWalkAnimationState {
             case RUN -> {
                 if (runningValue < this.runningThreshold()) {
                     this.runBlendTick = 0;
-                    this.runAnimStopAt = this.position;
+                    this.runAnimStopAt = this.position(0);
                     this.position = 0;
-                    yield WalkState.RIT;
+                    
+                    final int run_anim_length_millis = 
+                        (int) Util.tickMayWithPartialToMillis(DogAnimation.GALLOP.getLengthTicks());
+                    final int current_anim_timestamp = 
+                        (int)(runAnimTimeMillisFrom(this.runAnimStopAt) % run_anim_length_millis);
+                    final int sprang_time = current_anim_timestamp - RIT_TENSION_MAX_TIMESTAMP;
+                    final int sprang_tick = Mth.ceil(Util.millisToTickMayWithPartial(sprang_time));
+                    if (sprang_time > 0) {
+                        this.ritTensionTick = sprang_tick > 3 ? 2 : 4;
+                    } else {
+                        this.ritTensionTick = Mth.ceil(Util.millisToTickMayWithPartial(-sprang_time));
+                    }
+
+                    this.lastRitTensionTick = ritTensionTick;
+                    yield WalkState.RIT_TENSION;
                 }
 
                 yield this.walkState;
             }
-            case RIT -> {
+            case RIT_TENSION -> {
                 ++this.runBlendTick;
-                if (this.runBlendTick >= RIT_TIME) {
+                if (this.runBlendTick >= this.ritTensionTick) {
+                    this.runBlendTick = 0;
+                    yield WalkState.RIT_RESOLVE;
+                }
+                
+                yield this.walkState;
+            }
+            case RIT_RESOLVE -> {
+                ++this.runBlendTick;
+                if (this.runBlendTick >= RIT_RESOLVE_TIME) {
                     yield WalkState.WALK;
                 }
 
@@ -99,7 +126,6 @@ public class DogWalkAnimationState {
     }
 
     private void updateRunningValue(float rawDeltaMove) {
-        this.runningValue0 = this.runningValue;
         if (rawDeltaMove >= 0.2f) {
             this.runningValue += 0.05; //20 ticks to accel.
         } else {
@@ -176,12 +202,19 @@ public class DogWalkAnimationState {
 
     public float runBlend(float pticks) {
         final boolean do_blend = 
-            this.walkState == WalkState.ACCEL || this.walkState == WalkState.RIT;
+            this.walkState == WalkState.ACCEL || this.walkState == WalkState.RIT_RESOLVE;
         if (!do_blend)
             return 0;
-        final int duration = this.walkState == WalkState.ACCEL ? ACCEL_TIME : RIT_TIME;
+        final int duration = this.walkState == WalkState.ACCEL ? ACCEL_TIME : RIT_RESOLVE_TIME;
         if (duration <= 0 || this.runBlendTick >= duration) return 1.0f;
         float ret = Mth.clamp((this.runBlendTick + pticks) / (float) duration, 0.0f, 1.0f);
+        return Mth.equal(ret, 1) ? 1 : ret;
+    }
+
+    public float ritTensionBlend(float pticks) {
+        if (this.walkState != WalkState.RIT_TENSION || this.ritTensionTick <= 0)
+            return 0;
+        float ret = Mth.clamp((this.runBlendTick + pticks) / (float) this.ritTensionTick, 0.0f, 1.0f);
         return Mth.equal(ret, 1) ? 1 : ret;
     }
 

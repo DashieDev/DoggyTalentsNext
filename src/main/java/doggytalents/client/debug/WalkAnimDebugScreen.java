@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import doggytalents.DoggyEntityTypes;
 import doggytalents.common.entity.Dog;
+import doggytalents.common.entity.anim.DogWalkAnimationState;
 import doggytalents.common.entity.anim.DogWalkAnimationState.WalkState;
 
 import java.lang.reflect.Field;
@@ -37,16 +38,16 @@ public class WalkAnimDebugScreen extends Screen {
     private float mockRawDeltaMove = 0.0f;
     private float turnVelPerTick = 0.0f;
     private float mockDogYaw = 0.0f;
-    private boolean paused = false;
-    private float pausedPticks = 0.0f;
 
     // Widget refs updated by preset/reset buttons
     private DoubleSlider speedSlider;
     private DoubleSlider turnSlider;
     private DoubleSlider pticksSlider;
+    private DoubleSlider timeScaleSlider;
     private Button pauseButton;
 
-    private final FloatSupplier realPTicksGetter;
+    private final DebugSimTimer simTimer = DebugSimTimer.create(
+        20.0f, net.minecraft.Util.getMillis(), 10);
 
     public WalkAnimDebugScreen(ClientLevel clientLevel) {
         super(Component.literal("Walk/Gallop Dynamic Lab"));
@@ -61,7 +62,6 @@ public class WalkAnimDebugScreen extends Screen {
             this.dummyDog.yHeadRot = 0.0f;
             this.dummyDog.yHeadRotO = 0.0f;
         }
-        this.realPTicksGetter = createRealPartialTicksBypassPausedGetter();
     }
 
     public static void open() {
@@ -77,51 +77,67 @@ public class WalkAnimDebugScreen extends Screen {
         int w = 164;
         int half_w = 80;
         int gap = 4;
-        int y = 26;
+        int y = 20;
 
+        // Movement & turn inputs
         this.speedSlider = this.addRenderableWidget(new DoubleSlider(
             x, y, w, 20, 0.0, 0.50, this.mockRawDeltaMove,
             val -> this.mockRawDeltaMove = (float) val,
             val -> Component.literal(String.format("Move: %.3f", val))
         ));
-        y += 24;
+        y += 22;
 
         this.turnSlider = this.addRenderableWidget(new DoubleSlider(
             x, y, w, 20, -40.0, 40.0, this.turnVelPerTick,
             val -> this.turnVelPerTick = (float) val,
             val -> Component.literal(String.format("Turn/t: %.1f deg", val))
         ));
-        y += 24;
+        y += 22;
 
-        this.pticksSlider = this.addRenderableWidget(new DoubleSlider(
-            x, y, w, 20, 0.0, 1.0, this.pausedPticks,
-            val -> this.pausedPticks = (float) val,
-            val -> Component.literal(String.format("Paused pticks: %.2f", val))
-        ));
-        y += 28;
-
-        // Gait presets
+        // Gait presets (0.20 is the runningValue threshold in DogWalkAnimationState)
         this.addRenderableWidget(Button.builder(Component.literal("Stop (0)"), btn -> setMockSpeed(0.0f))
             .bounds(x, y, half_w, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Trot (0.12)"), btn -> setMockSpeed(0.12f))
             .bounds(x + half_w + gap, y, half_w, 20).build());
-        y += 24;
+        y += 22;
 
         this.addRenderableWidget(Button.builder(Component.literal("Run (0.30)"), btn -> setMockSpeed(0.30f))
             .bounds(x, y, half_w, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Burst (0.45)"), btn -> setMockSpeed(0.45f))
             .bounds(x + half_w + gap, y, half_w, 20).build());
-        y += 28;
+        y += 26;
+
+        // Timer controls
+        this.timeScaleSlider = this.addRenderableWidget(new DoubleSlider(
+            x, y, w, 20, 0.05, 3.0, this.simTimer.timeScale(),
+            val -> this.simTimer.setTimeScale((float) val),
+            val -> Component.literal(String.format("Time Scale: %.2fx", val))
+        ));
+        y += 22;
+
+        this.addRenderableWidget(Button.builder(Component.literal("0.2x Slow"), btn -> setTimeScale(0.2f))
+            .bounds(x, y, half_w, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("1.0x Norm"), btn -> setTimeScale(1.0f))
+            .bounds(x + half_w + gap, y, half_w, 20).build());
+        y += 22;
+
+        this.pticksSlider = this.addRenderableWidget(new DoubleSlider(
+            x, y, w, 20, 0.0, 1.0, this.simTimer.pticks(),
+            val -> this.simTimer.setPTicks((float) val),
+            val -> Component.literal(String.format("Paused pticks: %.2f", val))
+        ));
+        this.pticksSlider.active = this.simTimer.isPaused();
+        y += 26;
 
         // Playback controls
         this.pauseButton = this.addRenderableWidget(Button.builder(pauseLabel(), btn -> togglePause())
             .bounds(x, y, half_w, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Step +1t"), btn -> {
-            if (!this.paused)
+            if (!this.simTimer.isPaused())
                 togglePause();
             stepSimulation();
         }).bounds(x + half_w + gap, y, half_w, 20).build());
-        y += 24;
+        y += 22;
 
         // Utility resets
         this.addRenderableWidget(Button.builder(Component.literal("Zero Turn"), btn -> {
@@ -133,6 +149,13 @@ public class WalkAnimDebugScreen extends Screen {
             this.cameraXRot = -10.0f;
             this.zoom = 75.0f;
         }).bounds(x + half_w + gap, y, half_w, 20).build());
+        y += 22;
+        this.addRenderableWidget(Button.builder(Component.literal("2D Cam"), btn -> {
+            this.cameraYRot = -90.0f;
+            this.cameraXRot = 0f;
+            this.zoom = 154f;
+        }).bounds(x, y, half_w, 20).build());
+
     }
 
     private void setMockSpeed(float val) {
@@ -140,24 +163,25 @@ public class WalkAnimDebugScreen extends Screen {
         this.speedSlider.setRealValue(val);
     }
 
+    private void setTimeScale(float scale) {
+        this.simTimer.setTimeScale(scale);
+        this.timeScaleSlider.setRealValue(this.simTimer.timeScale());
+    }
+
     private void togglePause() {
-        this.paused = !this.paused;
+        final boolean updated_paused = !this.simTimer.isPaused();
+        
+        this.simTimer.setPaused(updated_paused, net.minecraft.Util.getMillis());
         this.pauseButton.setMessage(pauseLabel());
-        this.pticksSlider.active = this.paused;
-        this.pausedPticks = this.paused ? realPTicksGetter.getAsFloat() : 0;
-        this.pticksSlider.setRealValue(this.pausedPticks);
+        this.pticksSlider.active = updated_paused;
+
+        if (updated_paused) {
+            this.pticksSlider.setRealValue(this.simTimer.pticks());
+        }
     }
 
     private Component pauseLabel() {
-        return Component.literal(this.paused ? "Resume" : "Pause");
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (this.paused)
-            return;
-        stepSimulation();
+        return Component.literal(this.simTimer.isPaused() ? "Resume" : "Pause");
     }
 
     private void stepSimulation() {
@@ -175,8 +199,12 @@ public class WalkAnimDebugScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        
-        partialTick = realPTicksGetter.getAsFloat();
+        final int ticks_to_run = this.simTimer.advance(net.minecraft.Util.getMillis());
+        for (int i = 0; i < ticks_to_run; ++i) {
+            stepSimulation();
+        }
+        final float render_pticks = this.simTimer.pticks();
+
         // Solid translucent dark backdrop so leg silhouettes pop cleanly
         graphics.fill(0, 0, this.width, this.height, 0xCC18181B);
 
@@ -186,7 +214,6 @@ public class WalkAnimDebugScreen extends Screen {
         // Horizontal floor reference line at entity feet origin (great for spotting hovering paws)
         graphics.hLine(center_x - 90, center_x + 90, center_y, 0x66FFFFFF);
 
-        float render_pticks = this.paused ? this.pausedPticks : partialTick;
         renderDummyDog(graphics, center_x, center_y, render_pticks);
 
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -221,6 +248,7 @@ public class WalkAnimDebugScreen extends Screen {
 
         Lighting.setupForEntityInInventory();
         var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        //Nametag
         dispatcher.overrideCameraOrientation(new Quaternionf(rot_x).conjugate());
         dispatcher.setRenderShadow(false);
 
@@ -279,11 +307,16 @@ public class WalkAnimDebugScreen extends Screen {
         float speed = walk_anim.speed(pticks);
         float pos = walk_anim.position(pticks);
         float run_blend = walk_anim.runBlend(pticks);
-        //float rit_blend = walk_anim.ritTensionBlend(pticks);
+        float rit_blend = walk_anim.ritTensionBlend(pticks);
         float bank = walk_anim.bankValue(pticks);
+        long last_stop_at_timestamp = 
+            DogWalkAnimationState.runAnimTimeMillisFrom(walk_anim.runAnimStopAt)
+            % 500;
+        boolean passed_tension = last_stop_at_timestamp >= DogWalkAnimationState.RIT_TENSION_MAX_TIMESTAMP;
+        int rit_tension_tick = walk_anim.lastRitTensionTick;
 
         int x = this.width - 170;
-        int y = 26;
+        int y = 20;
         int line_h = 11;
 
         graphics.drawString(this.font, "State: " + state.name(), x, y, stateColor(state));
@@ -294,16 +327,27 @@ public class WalkAnimDebugScreen extends Screen {
         y += line_h;
         graphics.drawString(this.font, "runBlend: " + fmt(run_blend), x, y, 0xFFE4E4E7);
         y += line_h;
-        // graphics.drawString(this.font, "ritTension: " + fmt(rit_blend), x, y, 0xFFE4E4E7);
-        // y += line_h;
+        graphics.drawString(this.font, "ritTension: " + fmt(rit_blend), x, y, 0xFFE4E4E7);
+        y += line_h;
         graphics.drawString(this.font, "bankValue: " + fmt(bank), x, y, 0xFFE4E4E7);
         y += line_h;
+        graphics.drawString(this.font, "last stop at: " + last_stop_at_timestamp, x, y, 
+            passed_tension ? 0xFFF87171 : 0xFFE4E4E7);
+        y += line_h;
+        graphics.drawString(this.font, "rit tension tick: " + rit_tension_tick, x, y, 
+            passed_tension ? 0xFFF87171 : 0xFFE4E4E7);
+        y += line_h;
         graphics.drawString(this.font, "tick: " + this.dummyDog.tickCount + " (pt " + fmt(pticks) + ")", x, y, 0xFFA1A1AA);
+        y += line_h;
+        String timer_label = this.simTimer.isPaused()
+            ? String.format("timer: PAUSED (%.2fx)", this.simTimer.timeScale())
+            : String.format("timer: %.2fx", this.simTimer.timeScale());
+        graphics.drawString(this.font, timer_label, x, y, this.simTimer.isPaused() ? 0xFFFBBF24 : 0xFFA1A1AA);
         y += line_h + 6;
 
         drawBar(graphics, x, y, 150, speed, 0xFF4ADE80, "speed");
         y += 14;
-        float active_blend = /*state == WalkState.RIT_TENSION ? rit_blend : */run_blend; 
+        float active_blend = state == WalkState.RIT_TENSION ? rit_blend : run_blend;
         drawBar(graphics, x, y, 150, active_blend, stateColor(state), "blend");
     }
 
@@ -327,9 +371,8 @@ public class WalkAnimDebugScreen extends Screen {
             case WALK -> 0xFF4ADE80;
             case ACCEL -> 0xFFFBBF24;
             case RUN -> 0xFF38BDF8;
-            case RIT -> 0xFFC084FC;
-            // case RIT_TENSION -> 0xFFF87171;
-            // case RIT_RESOLVE -> 0xFFC084FC;
+            case RIT_TENSION -> 0xFFF87171;
+            case RIT_RESOLVE -> 0xFFC084FC;
         };
     }
 
@@ -376,7 +419,7 @@ public class WalkAnimDebugScreen extends Screen {
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_RIGHT) {
-            if (!this.paused)
+            if (!this.simTimer.isPaused())
                 togglePause();
             stepSimulation();
             return true;
@@ -387,33 +430,6 @@ public class WalkAnimDebugScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return true;
-    }
-
-    
-    @FunctionalInterface 
-    private interface FloatSupplier {
-        float getAsFloat();
-    }
-
-    private static FloatSupplier createRealPartialTicksBypassPausedGetter() {
-        final var mc = Minecraft.getInstance();
-        final var timer = mc.getTimer();
-        final Field pticks_field;
-        try {
-            pticks_field = DeltaTracker.Timer.class.getDeclaredField("deltaTickResidual");
-            pticks_field.setAccessible(true);
-        } catch (NoSuchFieldException e) {
-            throw new RuntimeException(e);
-        }
-
-        return () -> {
-            try {
-                return pticks_field.getFloat(timer);
-            } catch (IllegalAccessException e) {
-                e.printStackTrace();
-            }
-            return 0;
-        };
     }
 
     private static class DoubleSlider extends AbstractSliderButton {

@@ -17,6 +17,7 @@ import doggytalents.api.inferface.IThrowableItem;
 import doggytalents.api.inferface.InferTypeContext;
 import doggytalents.api.registry.*;
 import doggytalents.client.DogTextureManager;
+import doggytalents.client.debug.WalkAnimDebugScreen;
 import doggytalents.client.DTNClientPettingManager;
 import doggytalents.client.entity.skin.DogSkin;
 import doggytalents.client.entity.skin.DogSkinHolder;
@@ -1122,6 +1123,12 @@ public class Dog extends AbstractDog implements ISycnedEntity {
             return this.incapacitatedMananger
                 .interact(stack, player, hand);
         
+        if (stack.is(Items.STONE_AXE)) {
+            if (this.level().isClientSide())
+                WalkAnimDebugScreen.open();
+            return InteractionResult.SUCCESS;
+        }
+
         if (handleOpenDogScreenDedicated(player, stack).shouldSwing())
             return InteractionResult.SUCCESS;
         if (handleTameDogIfNotTamed(player, stack, hand).shouldSwing())
