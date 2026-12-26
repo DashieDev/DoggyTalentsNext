@@ -23,6 +23,7 @@ public class DogWalkAnimationState {
     public static final int RIT_TENSION_MAX_TIMESTAMP = 290;
     // 6 ticks compress = 290 milis 
     public float runAnimStopAt = 0;
+    public boolean ritenBypass = false;
     private int runBlendTick;
     private int ritTensionTick = 0;
     public int lastRitTensionTick = 0;
@@ -93,13 +94,21 @@ public class DogWalkAnimationState {
                         (int)(runAnimTimeMillisFrom(this.runAnimStopAt) % run_anim_length_millis);
                     final int sprang_time = current_anim_timestamp - RIT_TENSION_MAX_TIMESTAMP;
                     final int sprang_tick = Mth.ceil(Util.millisToTickMayWithPartial(sprang_time));
-                    if (sprang_time >= 0 && sprang_time <= 250) {
-                        this.ritTensionTick = 3;
-                    } else {
+                    final boolean just_sprang = sprang_time >= 0 && sprang_time <= 250;
+                    if (!just_sprang) {
                         this.ritTensionTick = Mth.abs(sprang_tick);
+                    } else {
+                        this.ritTensionTick = 0;
                     }
 
                     this.lastRitTensionTick = ritTensionTick;
+
+                    if (this.ritTensionTick <= 0) {
+                        this.ritenBypass = true;
+                        yield WalkState.SMORZ;
+                    }
+
+                    this.ritenBypass = false;
                     yield WalkState.RITEN;
                 }
 

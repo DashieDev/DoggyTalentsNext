@@ -179,7 +179,7 @@ public class DogModel extends EntityModel<Dog> {
 
     private static record DogWalkAnimationStateContext(
         float time, float blend, DogWalkAnimationState.WalkState walkState, float runBlend, 
-        float lastRunTime, float tensionBlend
+        float lastRunTime, float tensionBlend, boolean ritenBypass 
     ) {}
 
     private static record DogProceduralPoseContext(
@@ -321,8 +321,12 @@ public class DogModel extends EntityModel<Dog> {
             case SMORZ -> {
                 final float blend = dogWalkAnim.runBlend(); 
 
-                this.resetAllPose(); //rm this
-                this.animateRun((long) rit_tension_max_timestamp, anim_context, gallop_anim);
+                if (dogWalkAnim.ritenBypass()) {
+                    this.animateRun(dogWalkAnim.lastRunTime(), run_anim_offset, anim_context, gallop_anim);
+                } else {
+                    this.animateRun((long) rit_tension_max_timestamp, anim_context, gallop_anim);
+                }
+                
                 pose_1.store(this);
                 this.amimateWalk(dogWalkAnim, anim_context, slow_trot_anim, walk_anim_offset);
                 pose_2.store(this);
@@ -424,7 +428,8 @@ public class DogModel extends EntityModel<Dog> {
                 walk_anim.walkState(),
                 walk_anim.runBlend(pticks),
                 walk_anim.runAnimStopAt,
-                walk_anim.ritTensionBlend(pticks)
+                walk_anim.ritTensionBlend(pticks),
+                walk_anim.ritenBypass
             ),
 
             allow_full_pose,
