@@ -307,7 +307,7 @@ public class DogModel extends EntityModel<Dog> {
             case RUN -> {
                 this.animateRun(dogWalkAnim.time(), run_anim_offset, anim_context, gallop_anim);
             }
-            case RIT_TENSION -> {
+            case RITEN -> {
                 final float blend = dogWalkAnim.tensionBlend();
                 
                 this.animateRun(dogWalkAnim.lastRunTime(), run_anim_offset, anim_context, gallop_anim);
@@ -318,7 +318,7 @@ public class DogModel extends EntityModel<Dog> {
 
                 AnimSnapshot.blendAndApply(blend, pose_1, pose_2, this);
             }   
-            case RIT_RESOLVE -> {
+            case SMORZ -> {
                 final float blend = dogWalkAnim.runBlend(); 
 
                 this.resetAllPose(); //rm this

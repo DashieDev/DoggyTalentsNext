@@ -312,7 +312,8 @@ public class WalkAnimDebugScreen extends Screen {
         long last_stop_at_timestamp = 
             DogWalkAnimationState.runAnimTimeMillisFrom(walk_anim.runAnimStopAt)
             % 500;
-        boolean passed_tension = last_stop_at_timestamp >= DogWalkAnimationState.RIT_TENSION_MAX_TIMESTAMP;
+        boolean passed_tension = last_stop_at_timestamp >= DogWalkAnimationState.RIT_TENSION_MAX_TIMESTAMP
+            && last_stop_at_timestamp <= 250;
         int rit_tension_tick = walk_anim.lastRitTensionTick;
 
         int x = this.width - 170;
@@ -347,7 +348,7 @@ public class WalkAnimDebugScreen extends Screen {
 
         drawBar(graphics, x, y, 150, speed, 0xFF4ADE80, "speed");
         y += 14;
-        float active_blend = state == WalkState.RIT_TENSION ? rit_blend : run_blend;
+        float active_blend = state == WalkState.RITEN ? rit_blend : run_blend;
         drawBar(graphics, x, y, 150, active_blend, stateColor(state), "blend");
     }
 
@@ -371,8 +372,8 @@ public class WalkAnimDebugScreen extends Screen {
             case WALK -> 0xFF4ADE80;
             case ACCEL -> 0xFFFBBF24;
             case RUN -> 0xFF38BDF8;
-            case RIT_TENSION -> 0xFFF87171;
-            case RIT_RESOLVE -> 0xFFC084FC;
+            case RITEN -> 0xFFF87171;
+            case SMORZ -> 0xFFC084FC;
         };
     }
 

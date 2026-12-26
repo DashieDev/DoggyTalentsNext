@@ -16,7 +16,7 @@ public class DogWalkAnimationState {
 
     //Running State
     private float runningValue = 0; 
-    public static enum WalkState { WALK, ACCEL, RUN, RIT_TENSION, RIT_RESOLVE }
+    public static enum WalkState { WALK, ACCEL, RUN, RITEN, SMORZ }
     private WalkState walkState = WalkState.WALK;
     private static final int ACCEL_TIME = 3; 
     private static final int RIT_RESOLVE_TIME = 3; 
@@ -93,28 +93,28 @@ public class DogWalkAnimationState {
                         (int)(runAnimTimeMillisFrom(this.runAnimStopAt) % run_anim_length_millis);
                     final int sprang_time = current_anim_timestamp - RIT_TENSION_MAX_TIMESTAMP;
                     final int sprang_tick = Mth.ceil(Util.millisToTickMayWithPartial(sprang_time));
-                    if (sprang_time > 0) {
-                        this.ritTensionTick = sprang_tick > 3 ? 2 : 4;
+                    if (sprang_time >= 0 && sprang_time <= 250) {
+                        this.ritTensionTick = 3;
                     } else {
-                        this.ritTensionTick = Mth.ceil(Util.millisToTickMayWithPartial(-sprang_time));
+                        this.ritTensionTick = Mth.abs(sprang_tick);
                     }
 
                     this.lastRitTensionTick = ritTensionTick;
-                    yield WalkState.RIT_TENSION;
+                    yield WalkState.RITEN;
                 }
 
                 yield this.walkState;
             }
-            case RIT_TENSION -> {
+            case RITEN -> {
                 ++this.runBlendTick;
                 if (this.runBlendTick >= this.ritTensionTick) {
                     this.runBlendTick = 0;
-                    yield WalkState.RIT_RESOLVE;
+                    yield WalkState.SMORZ;
                 }
                 
                 yield this.walkState;
             }
-            case RIT_RESOLVE -> {
+            case SMORZ -> {
                 ++this.runBlendTick;
                 if (this.runBlendTick >= RIT_RESOLVE_TIME) {
                     yield WalkState.WALK;
@@ -202,7 +202,7 @@ public class DogWalkAnimationState {
 
     public float runBlend(float pticks) {
         final boolean do_blend = 
-            this.walkState == WalkState.ACCEL || this.walkState == WalkState.RIT_RESOLVE;
+            this.walkState == WalkState.ACCEL || this.walkState == WalkState.SMORZ;
         if (!do_blend)
             return 0;
         final int duration = this.walkState == WalkState.ACCEL ? ACCEL_TIME : RIT_RESOLVE_TIME;
@@ -212,7 +212,7 @@ public class DogWalkAnimationState {
     }
 
     public float ritTensionBlend(float pticks) {
-        if (this.walkState != WalkState.RIT_TENSION || this.ritTensionTick <= 0)
+        if (this.walkState != WalkState.RITEN || this.ritTensionTick <= 0)
             return 0;
         float ret = Mth.clamp((this.runBlendTick + pticks) / (float) this.ritTensionTick, 0.0f, 1.0f);
         return Mth.equal(ret, 1) ? 1 : ret;
