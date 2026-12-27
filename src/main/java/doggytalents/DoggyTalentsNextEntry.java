@@ -64,6 +64,7 @@ public class DoggyTalentsNextEntry implements ModInitializer {
         DoggyContainerTypes.CONTAINERS.initAll();
         //DoggySerializers.SERIALIZERS.initAll();
         TalentsOptions.TALENT_OPTIONS.initAll();
+        DoggyEntitySyncProps.ENTITY_SYNC_PROPS.initAll();
         DoggySounds.SOUNDS.initAll();
         DoggyRecipeSerializers.RECIPE_SERIALIZERS.initAll();
         DoggyTalents.TALENTS.initAll();
