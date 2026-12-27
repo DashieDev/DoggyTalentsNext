@@ -81,7 +81,6 @@ public final class PacketHandler {
             EntitySyncManager.NetworkPacket.class);
 
         //Fabric
-        registerPacket(new FabricSyncAllPacket(), FabricSyncAllData.class);
         registerPacket(new FabricPlushieSpawnPacket(), FabricPlushieSpawnData.class);
     }
 

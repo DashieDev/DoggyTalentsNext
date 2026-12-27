@@ -59,9 +59,6 @@ import doggytalents.common.entity.ai.*;
 import doggytalents.common.entity.serializers.Dimension2BlockPosMap;
 import doggytalents.common.entity.stats.StatsTracker;
 import doggytalents.common.entity.texture.DogSkinData;
-import doggytalents.common.fabric_helper.entity.DogFabricHelper;
-import doggytalents.common.fabric_helper.entity.network.SyncTypes;
-import doggytalents.common.fabric_helper.entity.network.SyncTypes.SyncType;
 import doggytalents.common.fabric_helper.util.FabricUtil;
 import doggytalents.common.event.EventHandler;
 import doggytalents.common.inventory.DogArmorItemHandlerImpl;
@@ -725,11 +722,6 @@ public class Dog extends AbstractDog implements ISycnedEntity {
         if (!this.level().isClientSide) {
             this.entityData.tick();
             this.dogSyncedDataManager.tick();
-        }
-
-        //Fabric
-        if (!this.level().isClientSide) {
-            this.getDogFabricHelper().tick();
         }
     }
 
@@ -2950,7 +2942,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
         if (wolf_armor != null && !wolf_armor.isEmpty())
             NBTUtil.writeItemStack(this.registryAccess(), compound, "wolfArmorItem", wolf_armor);
 
-        var bedsData = this.dogFabricHelper.getBedPos();
+        var bedsData = this.entityData.get(DOG_BED_LOCATION);
 
         if (!bedsData.isEmpty()) {
             ListTag bedsList = new ListTag();
@@ -2965,7 +2957,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
             compound.put("beds", bedsList);
         }
 
-        var bowlsData = this.dogFabricHelper.getBowlPos();
+        var bowlsData = this.entityData.get(DOG_BOWL_LOCATION);
 
         if (!bowlsData.isEmpty()) {
             ListTag bowlsList = new ListTag();
@@ -3061,7 +3053,8 @@ public class Dog extends AbstractDog implements ISycnedEntity {
         } catch (Exception e) {
             DoggyTalentsNext.LOGGER.error("Failed to load artifacts : " + e);
         }
-        this.dogFabricHelper.setArtifacts(artifactsList);
+        
+        this.entityData.set(ARTIFACTS, artifactsList);
 
         try {
             this.spendablePoints.markForRefresh();
@@ -3139,7 +3132,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
             else if (compound.contains("level_dire", Tag.TAG_ANY_NUMERIC)) {
                 level_kami = compound.getInt("level_dire");    
             }
-            this.dogFabricHelper.setDogLevel(new DogLevel(level_normal, level_kami));
+            this.entityData.set(DOG_LEVEL, new DogLevel(level_normal, level_kami));
         } catch (Exception e) {
             DoggyTalentsNext.LOGGER.error("Failed to load levels: " + e.getMessage());
             e.printStackTrace();
@@ -3165,7 +3158,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
             e.printStackTrace();
         }
 
-        this.dogFabricHelper.setBedPos(bedsData);
+        this.entityData.set(DOG_BED_LOCATION, bedsData);
 
         var bowlsData = new Dimension2BlockPosMap();
 
@@ -3187,7 +3180,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
             e.printStackTrace();
         }
 
-        this.dogFabricHelper.setBowlPos(bowlsData);
+        this.entityData.set(DOG_BOWL_LOCATION, bowlsData);
 
         try {
             this.statsTracker.readAdditional(compound);
@@ -3392,8 +3385,6 @@ public class Dog extends AbstractDog implements ISycnedEntity {
         super.startSeenByPlayer(player);
         this.entityData.onStartSeenByPlayer(player);
         this.dogSyncedDataManager.onStartBeingSeenBy(player);
-        //Fabric
-        getDogFabricHelper().onStartBeingSeenBy(player);
     }
 
     private void updateWanderState(DogMode mode) {
@@ -3578,24 +3569,24 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public DogVariant dogVariant() {
-        return this.dogFabricHelper.getDogVariant();
+        return this.entityData.get(DOG_VARIANT);
     }
 
     public void setDogVariant(DogVariant val) {
-        this.dogFabricHelper.setDogVariant(val);
+        this.entityData.set(DOG_VARIANT, val);
     }
 
     public DogGender getGender() {
-        return this.dogFabricHelper.getDogGender();
+        return this.entityData.get(GENDER);
     }
 
     public void setGender(DogGender collar) {
-        this.dogFabricHelper.setDogGender(collar);
+        this.entityData.set(GENDER, collar);
     }
 
     @Override
     public DogMode getMode() {
-        return this.dogFabricHelper.getDogMode();
+        return this.entityData.get(MODE);
     }
 
     public boolean isMode(DogMode... modes) {
@@ -3610,7 +3601,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public void setMode(DogMode collar) {
-        this.dogFabricHelper.setDogMode(collar);
+        this.entityData.set(MODE, collar);
     }
 
     public Optional<BlockPos> getBedPos() {
@@ -3618,7 +3609,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public Optional<BlockPos> getBedPos(ResourceKey<Level> registryKey) {
-        return this.dogFabricHelper.getBedPos().get(registryKey);
+        return this.entityData.get(DOG_BED_LOCATION).get(registryKey);
     }
 
     public void setBedPos(@Nullable BlockPos pos) {
@@ -3630,7 +3621,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public void setBedPos(ResourceKey<Level> registryKey, Optional<BlockPos> pos) {
-        this.dogFabricHelper.setBedPos(this.dogFabricHelper.getBedPos().copyAndSet(registryKey, pos));
+        this.entityData.set(DOG_BED_LOCATION, this.entityData.get(DOG_BED_LOCATION).copyAndSet(registryKey, pos));
     }
 
     public Optional<BlockPos> getBowlPos() {
@@ -3638,7 +3629,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public Optional<BlockPos> getBowlPos(ResourceKey<Level> registryKey) {
-        return this.dogFabricHelper.getBowlPos().get(registryKey);
+        return this.entityData.get(DOG_BOWL_LOCATION).get(registryKey);
     }
 
     public void setBowlPos(@Nullable BlockPos pos) {
@@ -3650,7 +3641,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public void setBowlPos(ResourceKey<Level> registryKey, Optional<BlockPos> pos) {
-        this.dogFabricHelper.setBowlPos(this.dogFabricHelper.getBowlPos().copyAndSet(registryKey, pos));
+        this.entityData.set(DOG_BOWL_LOCATION, this.entityData.get(DOG_BOWL_LOCATION).copyAndSet(registryKey, pos));
     }
 
     @Override
@@ -3756,47 +3747,47 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public DogSkinData getSkinData () {
-        return this.dogFabricHelper.getDogSkin();
+        return this.entityData.get(CUSTOM_SKIN);
     }
 
     public void setDogSkinData(DogSkinData data) {
         if (data == null) {
             data = DogSkinData.NULL;
         }
-        this.dogFabricHelper.setDogSkin(data);
+        this.entityData.set(CUSTOM_SKIN, data);
     }
 
     @Override
     public DogLevel getDogLevel() {
-        return this.dogFabricHelper.getDogLevel();
+        return this.entityData.get(DOG_LEVEL);
     }
 
     public void setLevel(DogLevel level) {
-        this.dogFabricHelper.setDogLevel(level);
+        this.entityData.set(DOG_LEVEL, level);
     }
 
     public IncapacitatedSyncState getIncapSyncState() {
-        return this.dogFabricHelper.getIncapSyncState();
+        return this.entityData.get(DOG_INCAP_SYNC_STATE);
     }
 
     public void setIncapSyncState(IncapacitatedSyncState state) {
-        this.dogFabricHelper.setIncapSyncState(state);
+        this.entityData.set(DOG_INCAP_SYNC_STATE, state);
     }
 
     public DogPettingState getPettingState() {
-        return this.dogFabricHelper.getDogPettingState();
+        return this.entityData.get(DOG_PETTING_STATE);
     }
 
     public void setPettingState(DogPettingState state) {
-        this.dogFabricHelper.setDogPettingState(state);
+        this.entityData.set(DOG_PETTING_STATE, state);
     }
 
     public DogSleepOnState getSleepOnState() {
-        return this.dogFabricHelper.getDogSleepOnState();
+        return this.entityData.get(DOG_SLEEP_ON_STATE);
     }
 
     public void setSleepOnState(DogSleepOnState state) {
-        this.dogFabricHelper.setDogSleepOnState(state);
+        this.entityData.set(DOG_SLEEP_ON_STATE, state);
     }
 
     @Override
@@ -3808,12 +3799,12 @@ public class Dog extends AbstractDog implements ISycnedEntity {
 
     @Override
     public void setDogSize(DogSize size) {
-        this.dogFabricHelper.setDogSize(size);
+        this.entityData.set(DOG_SIZE, size);
     }
 
     @Override
     public DogSize getDogSize() {
-        return this.dogFabricHelper.getDogSize();
+        return this.entityData.get(DOG_SIZE);
     }
 
     @Override
@@ -4080,7 +4071,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public List<DoggyArtifactItem> getArtifactsList() {
-        var array = this.dogFabricHelper.getArtifacts();
+        var array = this.entityData.get(ARTIFACTS);
         return array;
     }
 
@@ -4112,7 +4103,7 @@ public class Dog extends AbstractDog implements ISycnedEntity {
 
 
     public void modifyArtifact(Consumer<List<DoggyArtifactItem>> modify) {
-        var list = new ArrayList<>(this.dogFabricHelper.getArtifacts()); modify.accept(list); this.dogFabricHelper.setArtifacts(list);
+        this.modifyListSyncedData(ARTIFACTS, modify);
     }
 
     public <T> void modifyListSyncedData(SyncEntry<List<T>> key, Consumer<List<T>> modify) {
@@ -5219,13 +5210,13 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     public DogAnimDebugState getDogAnimDebugState() {
-        return this.dogFabricHelper.getDogAnimDebugState();
+        return this.entityData.get(DOG_ANIM_DEBUG_STATE);
     }
 
     public void setDogAnimDebugState(DogAnimDebugState state) {
         if (state.isNone())
             state = DogAnimDebugState.NONE;
-        this.dogFabricHelper.setDogAnimDebugState(state);
+        this.entityData.set(DOG_ANIM_DEBUG_STATE, state);
     }
 
     public boolean isDogInAnimDebug() {
@@ -5482,60 +5473,6 @@ public class Dog extends AbstractDog implements ISycnedEntity {
     }
 
     //Fabric
-    private final DogFabricHelper dogFabricHelper = new DogFabricHelper(this);
-    public DogFabricHelper getDogFabricHelper() { return dogFabricHelper; }
-
-    public void onFabricDataUpdated(SyncType<?> type) {
-        if (type == SyncTypes.ARTIFACTS) {
-            this.refreshAlterations();
-        }
-
-        if (type == SyncTypes.DOG_PETTING_STATE) {
-            if (this.level().isClientSide)
-                DTNClientPettingManager.get().onPettingUpdate(this, getPettingState());
-        }
-
-        if (type == SyncTypes.DOG_VARIANT) {
-            this.refreshAlterations();
-        }
-
-        if (type == SyncTypes.DOG_LEVEL) {
-            this.spendablePoints.markForRefresh();
-            float h = this.getDogLevel().getMaxHealth();
-            if (h != this.getMaxHealth())
-                this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(h);
-        }
-
-        if (type == SyncTypes.DOG_SIZE) {
-            this.refreshDimensions();
-        }
-
-        if (this.level().isClientSide && type == SyncTypes.DOG_SKIN) {
-            this.clientSkin = DogSkinHolder.pendingResolve();
-        }
-
-        if (!this.level().isClientSide && type == SyncTypes.DOG_MODE) {
-            var mode = getMode();
-            this.incapacitatedMananger.onModeUpdate(mode);
-            if (mode == DogMode.INJURED) {
-                this.hungerManager.onBeingIncapacitated();
-            }
-            updateWanderState(mode);
-        }
-
-        if (type == SyncTypes.DOG_ANIM_DEBUG_STATE) {
-            var debug_state = getDogAnimDebugState();
-            if (!debug_state.isNone() && !this.level().isClientSide) {
-                this.dogAi.forceStopAllGoal();
-            }
-            this.animationManager.onDebugUpdate(debug_state);
-        }
-
-        if (type == SyncTypes.DOG_SLEEP_ON_STATE) {
-            DogSleepOnManager.onDogSleepOnDataUpdated(this, getSleepOnState());
-        }
-    }
-
     private boolean isAddedToWorld = false;
     public boolean isAddedToWorld() {
         return isAddedToWorld;
