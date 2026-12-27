@@ -1,22 +1,19 @@
 package doggytalents.common.entity.misc;
 
 import doggytalents.DoggyItems;
-import doggytalents.common.fabric_helper.entity.network.FabricPlushieSpawnData;
-import doggytalents.common.network.PacketHandler;
 import doggytalents.common.util.ItemUtil;
 import doggytalents.common.util.NetworkUtil;
 import doggytalents.common.variant.DogVariant;
 import doggytalents.common.variant.util.DogVariantUtil;
-import doggytalents.forge_imitate.network.PacketDistributor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import doggytalents.forge_imitate.network.IEntityWithComplexSpawn;
 
-public class DogPlushie extends BaseDogPlushie /*implements IEntityWithComplexSpawn*/ {
+public class DogPlushie extends BaseDogPlushie implements IEntityWithComplexSpawn {
 
     private int collarCollor = 11546150;
     private DogVariant variant = DogVariantUtil.getDefault();
@@ -78,30 +75,20 @@ public class DogPlushie extends BaseDogPlushie /*implements IEntityWithComplexSp
         return stack;
     }
 
-    // @Override
-    // public void writeSpawnData(RegistryFriendlyByteBuf buf) {
-    //     buf.writeInt(getCollarColor());
-    //     NetworkUtil.writeDogVariantToBuf(buf, variant);
-    //     buf.writeBoolean(getCollarThicc());
-    // }
-
-    // @Override
-    // public void readSpawnData(RegistryFriendlyByteBuf buf) {
-    //     int collar_color = buf.readInt();
-    //     var variant = NetworkUtil.readDogVariantFromBuf(buf);
-    //     boolean thicc = buf.readBoolean();
-    //     this.setCollarColor(collar_color);
-    //     this.setDogVariant(variant);
-    //     this.setCollarThicc(thicc);
-    // }
-
-
-    //Fabric
     @Override
-    public void startSeenByPlayer(ServerPlayer serverPlayer) {
-        super.startSeenByPlayer(serverPlayer);
-        PacketHandler.send(PacketDistributor.PLAYER.with(() -> serverPlayer), 
-            new FabricPlushieSpawnData(this.getId(), this.variant, 
-                this.collarCollor, this.collarThicc));
+    public void writeSpawnData(RegistryFriendlyByteBuf buf) {
+        buf.writeInt(getCollarColor());
+        NetworkUtil.writeDogVariantToBuf(buf, variant);
+        buf.writeBoolean(getCollarThicc());
+    }
+
+    @Override
+    public void readSpawnData(RegistryFriendlyByteBuf buf) {
+        int collar_color = buf.readInt();
+        var variant = NetworkUtil.readDogVariantFromBuf(buf);
+        boolean thicc = buf.readBoolean();
+        this.setCollarColor(collar_color);
+        this.setDogVariant(variant);
+        this.setCollarThicc(thicc);
     }
 }

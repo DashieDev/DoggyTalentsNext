@@ -1,8 +1,6 @@
 package doggytalents.common.network;
 
 import doggytalents.DoggyTalentsNext;
-import doggytalents.common.fabric_helper.entity.network.FabricPlushieSpawnData;
-import doggytalents.common.fabric_helper.entity.network.FabricPlushieSpawnPacket;
 import doggytalents.common.entity.datasync.EntitySyncManager;
 import doggytalents.common.entity.texture.DogAllowedSkinManager;
 import doggytalents.common.network.packet.*;
@@ -79,9 +77,6 @@ public final class PacketHandler {
         registerPacket(new DogAllowedSkinManager.Packet(), DogAllowedSkinManager.AllowedSkinEntryCompressed.class);
         registerPacket(EntitySyncManager.NetworkPacket.CODEC_AND_HANDLE, 
             EntitySyncManager.NetworkPacket.class);
-
-        //Fabric
-        registerPacket(new FabricPlushieSpawnPacket(), FabricPlushieSpawnData.class);
     }
 
     public static <MSG> void send(PacketDistributor.PacketTarget<?> target, MSG message) {
