@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import doggytalents.DoggyEntityTypes;
 import doggytalents.common.entity.Dog;
+import doggytalents.common.entity.anim.DogWalkAnimationState;
 import doggytalents.common.entity.anim.DogWalkAnimationState.WalkState;
 
 import java.lang.reflect.Field;
@@ -247,6 +248,7 @@ public class WalkAnimDebugScreen extends Screen {
 
         Lighting.setupForEntityInInventory();
         var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        //Nametag
         dispatcher.overrideCameraOrientation(new Quaternionf(rot_x).conjugate());
         dispatcher.setRenderShadow(false);
 
@@ -305,11 +307,17 @@ public class WalkAnimDebugScreen extends Screen {
         float speed = walk_anim.speed(pticks);
         float pos = walk_anim.position(pticks);
         float run_blend = walk_anim.runBlend(pticks);
-        //float rit_blend = walk_anim.ritTensionBlend(pticks);
+        float rit_blend = walk_anim.ritTensionBlend(pticks);
         float bank = walk_anim.bankValue(pticks);
+        long last_stop_at_timestamp = 
+            DogWalkAnimationState.runAnimTimeMillisFrom(walk_anim.runAnimStopAt)
+            % 500;
+        boolean passed_tension = last_stop_at_timestamp >= DogWalkAnimationState.RIT_TENSION_MAX_TIMESTAMP
+            && last_stop_at_timestamp <= 250;
+        int rit_tension_tick = walk_anim.ritTensionTick;
 
         int x = this.width - 170;
-        int y = 26;
+        int y = 20;
         int line_h = 11;
 
         graphics.drawString(this.font, "State: " + state.name(), x, y, stateColor(state));
@@ -320,16 +328,27 @@ public class WalkAnimDebugScreen extends Screen {
         y += line_h;
         graphics.drawString(this.font, "runBlend: " + fmt(run_blend), x, y, 0xFFE4E4E7);
         y += line_h;
-        // graphics.drawString(this.font, "ritTension: " + fmt(rit_blend), x, y, 0xFFE4E4E7);
-        // y += line_h;
+        graphics.drawString(this.font, "ritTension: " + fmt(rit_blend), x, y, 0xFFE4E4E7);
+        y += line_h;
         graphics.drawString(this.font, "bankValue: " + fmt(bank), x, y, 0xFFE4E4E7);
         y += line_h;
+        graphics.drawString(this.font, "last stop at: " + last_stop_at_timestamp, x, y, 
+            passed_tension ? 0xFFF87171 : 0xFFE4E4E7);
+        y += line_h;
+        graphics.drawString(this.font, "rit tension tick: " + rit_tension_tick, x, y, 
+            passed_tension ? 0xFFF87171 : 0xFFE4E4E7);
+        y += line_h;
         graphics.drawString(this.font, "tick: " + this.dummyDog.tickCount + " (pt " + fmt(pticks) + ")", x, y, 0xFFA1A1AA);
+        y += line_h;
+        String timer_label = this.simTimer.isPaused()
+            ? String.format("timer: PAUSED (%.2fx)", this.simTimer.timeScale())
+            : String.format("timer: %.2fx", this.simTimer.timeScale());
+        graphics.drawString(this.font, timer_label, x, y, this.simTimer.isPaused() ? 0xFFFBBF24 : 0xFFA1A1AA);
         y += line_h + 6;
 
         drawBar(graphics, x, y, 150, speed, 0xFF4ADE80, "speed");
         y += 14;
-        float active_blend = /*state == WalkState.RIT_TENSION ? rit_blend : */run_blend; 
+        float active_blend = state == WalkState.RITEN ? rit_blend : run_blend;
         drawBar(graphics, x, y, 150, active_blend, stateColor(state), "blend");
     }
 
@@ -353,9 +372,8 @@ public class WalkAnimDebugScreen extends Screen {
             case WALK -> 0xFF4ADE80;
             case ACCEL -> 0xFFFBBF24;
             case RUN -> 0xFF38BDF8;
-            case RIT -> 0xFFC084FC;
-            // case RIT_TENSION -> 0xFFF87171;
-            // case RIT_RESOLVE -> 0xFFC084FC;
+            case RITEN -> 0xFFF87171;
+            case SMORZ -> 0xFFC084FC;
         };
     }
 
