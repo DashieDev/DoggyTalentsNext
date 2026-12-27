@@ -23,7 +23,7 @@ import doggytalents.common.lib.Constants;
 import doggytalents.common.network.DTNNetworkHandler.NetworkEvent.Context;
 import doggytalents.common.util.NetworkUtil;
 import doggytalents.common.network.IPacket;
-import doggytalents.common.network.PacketDistributor;
+import doggytalents.forge_imitate.network.PacketDistributor;
 import doggytalents.common.network.PacketHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;

@@ -35,7 +35,7 @@ public class DoggyRegistries {
         DoggyTalentsAPI.ACCESSORY_TYPE = makeRegistry(Keys.ACCESSORY_TYPE_REGISTRY, AccessoryType.class);
         DoggyTalentsAPI.TALENT_OPTIONS = makeDogSyncRegistry();
         DOG_VARIANT = makeRegistry(Keys.DOG_VARIANT, DogVariant.class, Util.getResource("missing"));
-        ENTITY_SYNC_PROPS = makeEntitySyncRegistry(event);
+        ENTITY_SYNC_PROPS = makeEntitySyncRegistry();
     }
 
     private static <T> Supplier<Registry<T>> makeRegistry(final ResourceKey<Registry<T>> key, Class<T> type) {
@@ -52,10 +52,10 @@ public class DoggyRegistries {
         return () -> ret;
     }
 
-    private static Supplier<Registry<EntitySyncProps>> makeEntitySyncRegistry(NewRegistryEvent event) {
-        final var builder = new RegistryBuilder<EntitySyncProps>(Keys.ENTITY_SYNC_PROPS);
-        builder.sync(true);
-        var ret = event.create(builder);
+    private static Supplier<Registry<EntitySyncProps>> makeEntitySyncRegistry() {
+        var ret = FabricRegistryBuilder.createSimple(Keys.ENTITY_SYNC_PROPS)
+            .attribute(RegistryAttribute.SYNCED)
+            .buildAndRegister();
         return () -> ret;
     }
 
