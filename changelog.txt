@@ -2234,3 +2234,17 @@ Dog Walking Animation change: Smoother Trot-to-Gallop Transitions
 
 **1.19.3 - 30th November 2026**
 * Fix models whose AccessoryState is SOME_WILL_FIT, HAVE_NOT_TESTED, RECOMMENDED do not render overlay accessories.
+
+**1.19.4 - 28th December 2026**
+======
+Dog Walking Dynamics: Allow dogs to "brake" when switching from galloping back to trotting (or stopping).
+# Dogs now compress its body to brake before releasing the tension to get back to trot state.
+# Fix potential visual issues caused by improperly resseting the animation timeline when the dog already begins
+walking after slowing down from gallop instead of when the dog begin to slow down from gallop.
+======
+* Fix Talent Option syncing potentially being unecessarily send more than one time per tick (it should only be 1) when multiple change to the same instance (the only one matter being the last one) are being registered
+in that tick.
+* Fix potential non-atomic race condition in Talent and Accessory syncing
+* Implement a custom Entity Sync system and have the dog use it instead of vanilal. This hopefully fix
+sync issues DTN have with other mods where the dog is shown on clientside as a normal default dog
+without owner, particularly on 1.20.
