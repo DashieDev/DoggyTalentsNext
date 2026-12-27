@@ -11,7 +11,6 @@ import java.lang.reflect.Field;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -227,7 +226,7 @@ public class WalkAnimDebugScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics graphics) {
         // Handled explicitly in render()
     }
 
@@ -408,7 +407,7 @@ public class WalkAnimDebugScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, /*double scrollX,*/ double scrollY) {
         this.zoom = Mth.clamp(this.zoom + (float) scrollY * 6.0f, 25.0f, 160.0f);
         return true;
     }
