@@ -180,7 +180,8 @@ public class DogModel extends EntityModel<Dog> {
     ) {}
 
     private static record DogWalkAnimationStateContext(
-        float time, float blend, DogWalkAnimationState.WalkState walkState, float runBlend, float lastRunTime
+        float time, float blend, DogWalkAnimationState.WalkState walkState, float runBlend, 
+        float lastRunTime, float tensionBlend, boolean ritenBypass 
     ) {}
 
     private static record DogProceduralPoseContext(
@@ -288,6 +289,8 @@ public class DogModel extends EntityModel<Dog> {
 
         final int walk_anim_offset = 830;
         final int run_anim_offset = 0;
+        
+        final int rit_tension_max_timestamp = 290;
 
         switch (dogWalkAnim.walkState()) {
             case WALK -> {
@@ -306,11 +309,26 @@ public class DogModel extends EntityModel<Dog> {
             case RUN -> {
                 this.animateRun(dogWalkAnim.time(), run_anim_offset, anim_context, gallop_anim);
             }
-            case RIT -> {
+            case RITEN -> {
+                final float blend = dogWalkAnim.tensionBlend();
+                
+                this.animateRun(dogWalkAnim.lastRunTime(), run_anim_offset, anim_context, gallop_anim);
+                pose_1.store(this);
+
+                this.animateRun((long) rit_tension_max_timestamp, anim_context, gallop_anim);
+                pose_2.store(this);
+
+                AnimSnapshot.blendAndApply(blend, pose_1, pose_2, this);
+            }   
+            case SMORZ -> {
                 final float blend = dogWalkAnim.runBlend(); 
 
-                this.resetAllPose();
-                this.animateRun(dogWalkAnim.lastRunTime(), run_anim_offset, anim_context, gallop_anim);
+                if (dogWalkAnim.ritenBypass()) {
+                    this.animateRun(dogWalkAnim.lastRunTime(), run_anim_offset, anim_context, gallop_anim);
+                } else {
+                    this.animateRun((long) rit_tension_max_timestamp, anim_context, gallop_anim);
+                }
+                
                 pose_1.store(this);
                 this.amimateWalk(dogWalkAnim, anim_context, slow_trot_anim, walk_anim_offset);
                 pose_2.store(this);
@@ -411,7 +429,9 @@ public class DogModel extends EntityModel<Dog> {
                 walk_anim.speed(pticks),
                 walk_anim.walkState(),
                 walk_anim.runBlend(pticks),
-                walk_anim.runAnimStopAt
+                walk_anim.runAnimStopAt,
+                walk_anim.ritTensionBlend(pticks),
+                walk_anim.ritenBypass
             ),
 
             allow_full_pose,
