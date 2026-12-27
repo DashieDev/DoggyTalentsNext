@@ -16,7 +16,8 @@
         "MobMixin",
         "ServerLevelMixin",
         "PlayerMixin",
-        "EntityMixin"
+        "EntityMixin",
+        "ServerEntityMixin"
     ],
     "client": [
         "LocalPlayerMixin",
